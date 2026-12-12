@@ -55,6 +55,13 @@ describe('friendlyAuthError', () => {
     )
   })
 
+  it('maps fetch failures to an account-server message', () => {
+    assert.match(
+      friendlyAuthError({ message: 'Failed to fetch' }),
+      /account server/i,
+    )
+  })
+
   it('keeps a caller fallback for unknown errors', () => {
     assert.equal(
       friendlyAuthError({ message: 'totally unknown xyz' }, 'Authentication failed.'),

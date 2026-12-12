@@ -12,11 +12,11 @@ export function friendlyAuthError(
   if (!text && !code) return fallback
 
   if (
-    /failed to fetch|networkerror|network request failed|load failed/i.test(
+    /failed to fetch|networkerror|network request failed|load failed|session restore timed out/i.test(
       text,
     )
   ) {
-    return 'Network error. Check your connection and try again.'
+    return 'Cannot reach the account server. Check your connection and try again.'
   }
 
   if (

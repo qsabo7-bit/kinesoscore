@@ -25,6 +25,7 @@ import {
   transferGroupAdmin,
   unshareAssessmentFromGroup,
   updateGroup,
+  fetchGroup,
 } from '../lib/groups'
 
 const NAME_MAX = 40
@@ -32,13 +33,59 @@ const DESC_MAX = 200
 const OVERVIEW_MAX = 6
 
 const ADMIN_SECTIONS = [
+  { id: 'notifications', label: 'Notifications' },
   { id: 'profile', label: 'Profile' },
   { id: 'activities', label: 'Activities' },
   { id: 'assessments', label: 'Assessments' },
   { id: 'challenge', label: 'Challenge' },
   { id: 'ownership', label: 'Ownership' },
-  { id: 'danger', label: 'Danger' },
+  { id: 'leave', label: 'Delete group' },
 ]
+
+function GroupNotifyFields({ notifyPrefs, onToggle }) {
+  return (
+    <div className="groups-notify">
+      <p className="groups-notify-lead">
+        Alerts appear in Groups on this device. They are not push or email
+        notifications.
+      </p>
+      <ul className="groups-notify-list">
+        <li>
+          <label className="groups-notify-item">
+            <input
+              type="checkbox"
+              className="groups-notify-check"
+              checked={Boolean(notifyPrefs.logs)}
+              onChange={(e) => onToggle('logs', e.target.checked)}
+            />
+            <span className="groups-notify-copy">
+              <span className="groups-notify-title">Activity logs</span>
+              <span className="groups-notify-desc">
+                When another member logs activity in this group.
+              </span>
+            </span>
+          </label>
+        </li>
+        <li>
+          <label className="groups-notify-item">
+            <input
+              type="checkbox"
+              className="groups-notify-check"
+              checked={Boolean(notifyPrefs.goals)}
+              onChange={(e) => onToggle('goals', e.target.checked)}
+            />
+            <span className="groups-notify-copy">
+              <span className="groups-notify-title">Weekly goal hits</span>
+              <span className="groups-notify-desc">
+                When the group reaches a weekly activity goal.
+              </span>
+            </span>
+          </label>
+        </li>
+      </ul>
+    </div>
+  )
+}
 
 function memberLabel(member) {
   const handle = String(member?.leaderboard_name || '').trim()
@@ -106,12 +153,13 @@ function GroupSettingsPanel({
     getGroupNotifyPrefs(groupId),
   )
   const [openSections, setOpenSections] = useState(() => ({
+    notifications: true,
     profile: true,
     activities: true,
     assessments: true,
     challenge: false,
     ownership: false,
-    danger: false,
+    leave: false,
   }))
   const [boardsError, setBoardsError] = useState('')
 
@@ -122,6 +170,10 @@ function GroupSettingsPanel({
     setName(group?.name || '')
     setDescription(group?.description || '')
   }, [group?.id, group?.name, group?.description])
+
+  useEffect(() => {
+    setNotifyPrefsState(getGroupNotifyPrefs(groupId))
+  }, [groupId])
 
   useEffect(() => {
     setAvatarDraft(normalizeAvatarId(group?.avatar_id || DEFAULT_AVATAR_ID))
@@ -549,7 +601,12 @@ function GroupSettingsPanel({
       await transferGroupAdmin(groupId, transferUserId)
       setTransferUserId('')
       setNotice('Admin transferred.')
-      onGroupUpdated?.(group)
+      try {
+        const updated = await fetchGroup(groupId)
+        onGroupUpdated?.(updated || group)
+      } catch {
+        onGroupUpdated?.(group)
+      }
     } catch (err) {
       setError(friendlyGroupError(err, 'Could not transfer admin.'))
     } finally {
@@ -561,6 +618,7 @@ function GroupSettingsPanel({
     const next = { ...notifyPrefs, [key]: checked }
     setNotifyPrefsState(next)
     setGroupNotifyPrefs(groupId, next)
+    flashLocal('Saved on this device.')
   }
 
   const handleUnshare = async (share) => {
@@ -605,31 +663,10 @@ function GroupSettingsPanel({
           <h3 id="groups-notify-heading" className="groups-settings-block-title">
             Notifications
           </h3>
-          <p className="calc-hint">
-            Local reminders for this group on this device.
-          </p>
-          <ul className="groups-settings-check-list">
-            <li className="groups-settings-check-row">
-              <label>
-                <input
-                  type="checkbox"
-                  checked={Boolean(notifyPrefs.logs)}
-                  onChange={(e) => handleNotifyToggle('logs', e.target.checked)}
-                />
-                <span>Activity log updates</span>
-              </label>
-            </li>
-            <li className="groups-settings-check-row">
-              <label>
-                <input
-                  type="checkbox"
-                  checked={Boolean(notifyPrefs.goals)}
-                  onChange={(e) => handleNotifyToggle('goals', e.target.checked)}
-                />
-                <span>Weekly goal progress</span>
-              </label>
-            </li>
-          </ul>
+          <GroupNotifyFields
+            notifyPrefs={notifyPrefs}
+            onToggle={handleNotifyToggle}
+          />
         </section>
 
         <section
@@ -677,14 +714,15 @@ function GroupSettingsPanel({
         </section>
 
         <section
-          className="groups-danger-zone"
+          className="groups-leave-zone"
           aria-labelledby="groups-leave-heading"
         >
           <h3 id="groups-leave-heading" className="groups-settings-block-title">
-            Membership
+            Leave group
           </h3>
           <p className="calc-hint">
-            Leave this group. Your activity logs stay with the group.
+            Leave this group. Your logs and shared assessments are removed
+            from the group.
           </p>
           <button
             type="button"
@@ -725,6 +763,32 @@ function GroupSettingsPanel({
           {localNotice}
         </p>
       ) : null}
+
+      <section
+        id="groups-settings-notifications"
+        className="groups-settings-block"
+        aria-labelledby="groups-notify-heading"
+      >
+        <button
+          type="button"
+          className="groups-settings-fold"
+          aria-expanded={sectionOpen('notifications')}
+          onClick={() => toggleSection('notifications')}
+        >
+          <h3 id="groups-notify-heading" className="groups-settings-block-title">
+            Notifications
+          </h3>
+          <span className="groups-settings-fold-hint">
+            {sectionOpen('notifications') ? 'Hide' : 'Show'}
+          </span>
+        </button>
+        {sectionOpen('notifications') ? (
+          <GroupNotifyFields
+            notifyPrefs={notifyPrefs}
+            onToggle={handleNotifyToggle}
+          />
+        ) : null}
+      </section>
 
       {/* Profile */}
       <section
@@ -1294,38 +1358,37 @@ function GroupSettingsPanel({
         ) : null}
       </section>
 
-      {/* Danger */}
       <section
-        id="groups-settings-danger"
-        className="groups-danger-zone"
+        id="groups-settings-leave"
+        className="groups-settings-block groups-leave-zone"
         aria-labelledby="groups-leave-heading"
       >
         <button
           type="button"
           className="groups-settings-fold"
-          aria-expanded={sectionOpen('danger')}
-          onClick={() => toggleSection('danger')}
+          aria-expanded={sectionOpen('leave')}
+          onClick={() => toggleSection('leave')}
         >
           <h3 id="groups-leave-heading" className="groups-settings-block-title">
-            Danger
+            Delete group
           </h3>
           <span className="groups-settings-fold-hint">
-            {sectionOpen('danger') ? 'Hide' : 'Show'}
+            {sectionOpen('leave') ? 'Hide' : 'Show'}
           </span>
         </button>
-        {sectionOpen('danger') ? (
+        {sectionOpen('leave') ? (
           <>
             <p className="calc-hint">
-              Leaving as admin permanently deletes the group and all
-              group-specific data for everyone.
+              Admins cannot leave without deleting the group. This removes the
+              group and its activity, boards, and invites for every member.
             </p>
             <button
               type="button"
-              className="btn btn-ghost groups-danger-btn"
+              className="btn btn-ghost groups-leave-btn"
               disabled={busy || saving}
               onClick={handleLeave}
             >
-              Leave / Delete group
+              Delete group
             </button>
           </>
         ) : null}

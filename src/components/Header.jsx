@@ -30,9 +30,11 @@ function Header({ activeTab, onTabChange }) {
   const scrolled = scrollY > 8
   const [menuOpen, setMenuOpen] = useState(false)
 
-  // Wait for session restore before deciding Login vs Welcome.
+  // Wait for session restore before swapping Login ↔ Welcome in the main nav.
   const showLogin = !loading && !isAuthenticated
   const showWelcome = !loading && isAuthenticated
+  // Mobile shortcut: keep Log in tappable even if session restore is slow.
+  const showMobileLogin = !isAuthenticated
 
   const visibleTabs = getVisibleNavTabs({
     isAuthenticated: Boolean(isAuthenticated),
@@ -241,14 +243,21 @@ function Header({ activeTab, onTabChange }) {
                   aria-current={isActive ? 'page' : undefined}
                 >
                   {tab.name}
-                  {tab.id === 'groups' ? (
-                    <span className="nav-tab-beta">(beta)</span>
-                  ) : null}
                 </a>
               )
             })}
           </nav>
 
+          <div className="site-header-actions">
+            {showMobileLogin ? (
+              <a
+                className="site-nav-login-link"
+                href={pathForTab('login')}
+                onClick={(event) => go(event, 'login')}
+              >
+                Log in
+              </a>
+            ) : null}
           <button
             type="button"
             className="site-nav-menu-btn"
@@ -265,6 +274,7 @@ function Header({ activeTab, onTabChange }) {
               {menuOpen ? 'Close' : 'Menu'}
             </span>
           </button>
+          </div>
         </div>
       </div>
 
@@ -297,9 +307,6 @@ function Header({ activeTab, onTabChange }) {
                     aria-current={isActive ? 'page' : undefined}
                   >
                     {tab.name}
-                  {tab.id === 'groups' ? (
-                    <span className="nav-tab-beta">(beta)</span>
-                  ) : null}
                   </a>
                 )
               })}

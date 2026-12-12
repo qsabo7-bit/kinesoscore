@@ -190,9 +190,7 @@ function HomePage({ onOpenTab, onRequestAuth }) {
               className="home-member-link"
               onClick={() => onOpenTab('groups')}
             >
-              <span className="home-member-label">
-                Groups <span className="nav-tab-beta">(beta)</span>
-              </span>
+              <span className="home-member-label">Groups</span>
               <span className="home-member-copy">
                 Private crew space — log weekly activity, goals, and group
                 boards with invite-only members.

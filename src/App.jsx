@@ -25,6 +25,7 @@ import {
 } from './lib/lastCalculator'
 import { categoryIdForBoardKey } from './lib/publicLeaderboard'
 import { scrollWindowToTop } from './lib/windowScroll'
+import { consumePendingGroupsPath } from './lib/groupPrefs'
 
 /** Route chunks — keep Home/Auth/404 eager for first paint + auth redirects. */
 const CalculatorsHubPage = lazy(() => import('./pages/CalculatorsHubPage'))
@@ -264,6 +265,13 @@ function App() {
     if (loading || passwordRecovery) return
 
     if (isAuthenticated && (activeTab === 'login' || activeTab === 'signup')) {
+      const pendingGroups = consumePendingGroupsPath()
+      if (pendingGroups) {
+        skipNextUrlPush.current = true
+        window.history.replaceState({}, '', pendingGroups)
+        setActiveTab('groups')
+        return
+      }
       setActiveTab('dashboard')
       return
     }
@@ -400,6 +408,13 @@ function App() {
         }}
         onSuccess={() => {
           setAuthNotice('')
+          const pendingGroups = consumePendingGroupsPath()
+          if (pendingGroups) {
+            skipNextUrlPush.current = true
+            window.history.replaceState({}, '', pendingGroups)
+            setActiveTab('groups')
+            return
+          }
           setActiveTab('dashboard')
         }}
       />

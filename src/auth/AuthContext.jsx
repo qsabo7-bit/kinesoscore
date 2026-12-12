@@ -30,8 +30,25 @@ import { clearLocalDefaults } from '../lib/userDefaults'
 import { isSupabaseConfigured, supabase } from '../supabaseClient'
 
 const PROFILE_SELECT = 'id, first_name, email, created_at, avatar_id'
+const SESSION_RESTORE_MS = 6000
 
 const AuthContext = createContext(null)
+
+function withTimeout(promise, ms, message) {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(message)), ms)
+    promise.then(
+      (value) => {
+        clearTimeout(timer)
+        resolve(value)
+      },
+      (err) => {
+        clearTimeout(timer)
+        reject(err)
+      },
+    )
+  })
+}
 
 /** Once true, skip further profiles API calls until a full page reload. */
 let profilesTableUnavailable = false
@@ -231,8 +248,11 @@ export function AuthProvider({ children }) {
       // Ignore malformed URL fragments.
     }
 
-    supabase.auth
-      .getSession()
+    withTimeout(
+      supabase.auth.getSession(),
+      SESSION_RESTORE_MS,
+      'Session restore timed out',
+    )
       .then(async ({ data, error }) => {
         if (!mounted) return
 

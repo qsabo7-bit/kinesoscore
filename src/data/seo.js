@@ -579,7 +579,8 @@ export const PAGE_SEO = {
     tab: 'groups',
     path: '/groups',
     title: 'Groups | KinesoScore',
-    description: 'Private KinesoScore Groups — create or join with an invite code.',
+    description:
+      'Private KinesoScore groups — create or join with an invite, log weekly activity, and share assessment boards.',
     robots: 'noindex,nofollow',
     ogType: 'website',
     breadcrumb: null,

@@ -76,6 +76,7 @@ export const GROUPS_LOCKED_PREVIEW = {
     'Create a group',
     'Join with an invite code',
     'Log weekly fitness activity',
+    'Private group leaderboards',
     'See group and personal totals',
   ],
 }

@@ -5,6 +5,7 @@ import {
   fetchAssessmentGroupShares,
   friendlyGroupError,
   listMyGroups,
+  listMyGroupsForAssessmentBoard,
   shareAssessmentWithGroup,
   unshareAssessmentFromGroup,
 } from '../lib/groups'
@@ -35,7 +36,7 @@ function GroupShareControl({
   const [error, setError] = useState('')
 
   useEffect(() => {
-    if (!userId || !isSupabaseConfigured) {
+    if (!userId || !isSupabaseConfigured || !boardKey) {
       setGroups([])
       return undefined
     }
@@ -43,8 +44,20 @@ function GroupShareControl({
     ;(async () => {
       setLoading(true)
       try {
-        const rows = await listMyGroups()
-        if (!cancelled) setGroups(rows)
+        const [enabled, all] = await Promise.all([
+          listMyGroupsForAssessmentBoard(boardKey),
+          listMyGroups(),
+        ])
+        const enabledIds = new Set(enabled.map((g) => g.id))
+        let shareIds = new Set()
+        if (sourceRecordId) {
+          const shares = await fetchAssessmentGroupShares(sourceRecordId)
+          shareIds = new Set(shares.map((s) => s.group_id))
+        }
+        const visible = all.filter(
+          (g) => enabledIds.has(g.id) || shareIds.has(g.id),
+        )
+        if (!cancelled) setGroups(visible)
       } catch {
         if (!cancelled) setGroups([])
       } finally {
@@ -54,7 +67,7 @@ function GroupShareControl({
     return () => {
       cancelled = true
     }
-  }, [userId])
+  }, [userId, boardKey, sourceRecordId])
 
   useEffect(() => {
     if (!sourceRecordId || !groups.length) {
@@ -143,8 +156,8 @@ function GroupShareControl({
       <div className="groups-share-control-head">
         <p className="groups-share-label">Group boards</p>
         <p className="calc-hint groups-share-hint">
-          Optional. Share this result onto group assessment boards — private
-          unless you pick a group.
+          Optional. Only groups with this assessment board enabled are listed.
+          Sharing is private to the group.
         </p>
       </div>
 

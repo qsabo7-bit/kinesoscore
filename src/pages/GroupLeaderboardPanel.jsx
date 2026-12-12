@@ -38,6 +38,7 @@ import { useAuth } from '../auth/AuthContext'
  *   onOpenTab?: (tabId: string) => void,
  *   onOpenAppTab?: (tabId: string) => void,
  *   onRequestLog?: () => void,
+ *   refreshToken?: number,
  * }} props
  */
 function GroupLeaderboardPanel({
@@ -47,6 +48,7 @@ function GroupLeaderboardPanel({
   onOpenTab,
   onOpenAppTab,
   onRequestLog,
+  refreshToken = 0,
 }) {
   const { user } = useAuth()
   const userId = user?.id || ''
@@ -191,11 +193,6 @@ function GroupLeaderboardPanel({
   const tableRows =
     selected?.kind === 'activity' ? activityRows : assessmentTableRows
 
-  const viewerName = useMemo(() => {
-    const mine = membersById.get(userId)
-    return mine?.leaderboard_name || null
-  }, [membersById, userId])
-
   const boardCaption = useMemo(() => {
     if (!selected) return ''
     if (selected.kind === 'activity') {
@@ -224,7 +221,7 @@ function GroupLeaderboardPanel({
 
   useEffect(() => {
     refreshMeta()
-  }, [refreshMeta])
+  }, [refreshMeta, refreshToken])
 
   useEffect(() => {
     if (!categories.length) {
@@ -284,7 +281,7 @@ function GroupLeaderboardPanel({
     return () => {
       cancelled = true
     }
-  }, [groupId, selected, weekStart, weekEnd])
+  }, [groupId, selected, weekStart, weekEnd, refreshToken])
 
   const selectCategory = (id) => {
     setCategoryId(id)
@@ -309,6 +306,15 @@ function GroupLeaderboardPanel({
       setAssessmentRows(rows)
     }
   }, [groupId, selected, weekStart, weekEnd])
+
+  useEffect(() => {
+    if (!groupId) return undefined
+    const tick = () => {
+      if (document.visibilityState === 'visible') void reloadBoardData()
+    }
+    const id = window.setInterval(tick, 25000)
+    return () => window.clearInterval(id)
+  }, [groupId, reloadBoardData])
 
   const handleAdminRemove = async (row) => {
     if (!isAdmin || !selected || !row?.user_id || removingId) return
@@ -473,12 +479,7 @@ function GroupLeaderboardPanel({
                   </thead>
                   <tbody>
                     {tableRows.map((row) => {
-                      const isYou =
-                        Boolean(viewerName) &&
-                        String(row.leaderboard_name || '')
-                          .trim()
-                          .toLowerCase() ===
-                          String(viewerName).trim().toLowerCase()
+                      const isYou = Boolean(userId) && row.user_id === userId
                       return (
                         <tr
                           key={`${row.rank}-${row.user_id}`}

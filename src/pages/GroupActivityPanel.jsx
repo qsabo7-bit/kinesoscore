@@ -27,6 +27,7 @@ const FEED_REACTIONS = [
  *   members?: Array<object>,
  *   refreshToken?: number,
  *   isAdmin?: boolean,
+ *   onRequestLog?: () => void,
  * }} props
  */
 function GroupActivityPanel({
@@ -35,6 +36,7 @@ function GroupActivityPanel({
   members = [],
   refreshToken = 0,
   isAdmin = false,
+  onRequestLog,
 }) {
   const [types, setTypes] = useState([])
   const [logs, setLogs] = useState([])
@@ -225,6 +227,15 @@ function GroupActivityPanel({
             {feed.length === 0 ? (
               <div className="groups-empty">
                 <p className="calc-hint">No activity logged yet.</p>
+                {onRequestLog ? (
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={onRequestLog}
+                  >
+                    Log Activity
+                  </button>
+                ) : null}
               </div>
             ) : (
               <ul className="groups-feed-list">

@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import LockedAuthCard from '../components/LockedAuthCard'
 import ProfileAvatar from '../components/ProfileAvatar'
@@ -6,21 +6,32 @@ import GroupLogActivityModal from '../components/GroupLogActivityModal'
 import { GROUPS_LOCKED_PREVIEW } from '../components/tracking'
 import { normalizeAvatarId } from '../data/avatarCatalog'
 import {
+  aggregateActivityTotals,
   createGroup,
   fetchGroup,
+  fetchGroupActivityLogsForWeek,
+  fetchGroupActivityLogsRecent,
+  fetchGroupActivityTypes,
   fetchGroupMembers,
   formatRelativeActivityTime,
   friendlyGroupError,
   joinGroupByInvite,
   leaveGroup,
   listMyGroups,
+  localWeekEndKey,
+  localWeekStartKey,
   parseGroupsRoute,
   pathForGroup,
   removeGroupMember,
 } from '../lib/groups'
 import {
+  getGroupNotifyCursor,
+  getGroupNotifyPrefs,
   markJoinOnboardingDone,
   needsJoinOnboarding,
+  nextGroupNotifyAlerts,
+  setGroupNotifyCursor,
+  stashPendingGroupsPath,
 } from '../lib/groupPrefs'
 import { useFocusTrap } from '../lib/useFocusTrap'
 import { isSupabaseConfigured } from '../supabaseClient'
@@ -29,11 +40,10 @@ import GroupLeaderboardPanel from './GroupLeaderboardPanel'
 import GroupOverviewPanel from './GroupOverviewPanel'
 import GroupSettingsPanel from './GroupSettingsPanel'
 
-const GROUP_TABS = [
-  { id: 'overview', label: 'Overview', ready: true },
-  { id: 'activity', label: 'Activity', ready: true },
-  { id: 'leaderboard', label: 'Leaderboard', ready: true },
-  { id: 'people', label: 'People', ready: true },
+const PRIMARY_GROUP_TABS = [
+  { id: 'overview', label: 'Overview' },
+  { id: 'activity', label: 'Activity' },
+  { id: 'leaderboard', label: 'Leaderboard' },
 ]
 
 const NAME_MAX = 40
@@ -54,7 +64,7 @@ function initialGroupsRoute() {
 }
 
 /**
- * Groups beta — list / create / join + People + weekly Activity.
+ * Groups — list / create / join + overview, activity, boards, people, settings.
  */
 function GroupsPage({ onOpenTab, onRequestAuth }) {
   const { isAuthenticated, user, loading: authLoading } = useAuth()
@@ -83,6 +93,10 @@ function GroupsPage({ onOpenTab, onRequestAuth }) {
   const [onboardingOpen, setOnboardingOpen] = useState(false)
   const [peopleQuery, setPeopleQuery] = useState('')
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false)
+  const [groupAlert, setGroupAlert] = useState(null)
+  const moreWrapRef = useRef(null)
+  const membersRef = useRef(members)
+  membersRef.current = members
 
   const modalOpen = Boolean(modal)
   const modalRef = useFocusTrap(modalOpen, () => setModal(null))
@@ -130,6 +144,85 @@ function GroupsPage({ onOpenTab, onRequestAuth }) {
     window.addEventListener('popstate', syncRouteFromLocation)
     return () => window.removeEventListener('popstate', syncRouteFromLocation)
   }, [syncRouteFromLocation])
+
+  useEffect(() => {
+    if (!mobileMoreOpen) return undefined
+    const onPointer = (event) => {
+      if (moreWrapRef.current && !moreWrapRef.current.contains(event.target)) {
+        setMobileMoreOpen(false)
+      }
+    }
+    const onKey = (event) => {
+      if (event.key === 'Escape') setMobileMoreOpen(false)
+    }
+    document.addEventListener('mousedown', onPointer)
+    document.addEventListener('keydown', onKey)
+    return () => {
+      document.removeEventListener('mousedown', onPointer)
+      document.removeEventListener('keydown', onKey)
+    }
+  }, [mobileMoreOpen])
+
+  useEffect(() => {
+    if (!groupAlert) return undefined
+    const id = window.setTimeout(() => setGroupAlert(null), 4200)
+    return () => window.clearTimeout(id)
+  }, [groupAlert])
+
+  useEffect(() => {
+    if (!isAuthenticated || !groupId || !user?.id || !isSupabaseConfigured) {
+      return undefined
+    }
+    let cancelled = false
+    const tick = async () => {
+      if (document.visibilityState !== 'visible') return
+      try {
+        const weekStart = localWeekStartKey()
+        const weekEnd = localWeekEndKey(weekStart)
+        const [types, logs, weekLogs] = await Promise.all([
+          fetchGroupActivityTypes(groupId),
+          fetchGroupActivityLogsRecent(groupId, 40),
+          fetchGroupActivityLogsForWeek(groupId, weekStart, weekEnd),
+        ])
+        if (cancelled) return
+        const { groupTotals } = aggregateActivityTotals(weekLogs)
+        const goalHits = types
+          .filter((type) => {
+            const goal = Number(type.weekly_goal)
+            return (
+              Number.isFinite(goal) &&
+              goal > 0 &&
+              (groupTotals.get(type.id) || 0) >= goal
+            )
+          })
+          .map((type) => ({ id: type.id, name: type.name }))
+        const result = nextGroupNotifyAlerts({
+          prefs: getGroupNotifyPrefs(groupId),
+          cursor: getGroupNotifyCursor(groupId),
+          viewerUserId: user.id,
+          logs,
+          goalHits,
+          nameForUser: (id) => {
+            const member = membersRef.current.find((row) => row.user_id === id)
+            const name = String(member?.leaderboard_name || '').trim()
+            return name ? `@${name}` : ''
+          },
+        })
+        setGroupNotifyCursor(groupId, result.cursor)
+        if (result.alerts.length) {
+          setGroupAlert(result.alerts.join(' '))
+        }
+      } catch {
+        // local alerts are best-effort
+      }
+    }
+    void tick()
+    const id = window.setInterval(tick, 25000)
+    return () => {
+      cancelled = true
+      window.clearInterval(id)
+    }
+  }, [isAuthenticated, groupId, user?.id])
 
   const refreshList = useCallback(async () => {
     if (!isAuthenticated || !isSupabaseConfigured) return
@@ -249,7 +342,11 @@ function GroupsPage({ onOpenTab, onRequestAuth }) {
       ) {
         return
       }
-    } else if (!window.confirm('Leave this group?')) {
+    } else if (
+      !window.confirm(
+        'Leave this group? Your logs and shared assessments will be removed from the group.',
+      )
+    ) {
       return
     }
     setBusy(true)
@@ -346,7 +443,14 @@ function GroupsPage({ onOpenTab, onRequestAuth }) {
           lead={GROUPS_LOCKED_PREVIEW.lead}
           benefits={GROUPS_LOCKED_PREVIEW.benefits}
           sampleKind="groups"
-          onRequestAuth={onRequestAuth}
+          onRequestAuth={(mode) => {
+            if (typeof window !== 'undefined') {
+              stashPendingGroupsPath(
+                `${window.location.pathname}${window.location.search}`,
+              )
+            }
+            onRequestAuth?.(mode)
+          }}
           onOpenTab={onOpenTab}
         />
       </main>
@@ -405,9 +509,7 @@ function GroupsPage({ onOpenTab, onRequestAuth }) {
             ) : null}
 
             <div className="groups-tabs" role="tablist" aria-label="Group sections">
-              {GROUP_TABS.filter((t) =>
-                t.id === 'people' || t.id === 'settings' ? false : true,
-              ).map((tab) => (
+              {PRIMARY_GROUP_TABS.map((tab) => (
                 <button
                   key={tab.id}
                   type="button"
@@ -421,7 +523,7 @@ function GroupsPage({ onOpenTab, onRequestAuth }) {
                   {tab.label}
                 </button>
               ))}
-              <div className="groups-tabs-more-wrap">
+              <div className="groups-tabs-more-wrap" ref={moreWrapRef}>
                 <button
                   type="button"
                   className={`leaderboard-chip groups-tab${
@@ -504,12 +606,14 @@ function GroupsPage({ onOpenTab, onRequestAuth }) {
                 members={members}
                 refreshToken={dataRefreshToken}
                 isAdmin={isAdmin}
+                onRequestLog={openLogActivity}
               />
             ) : detailTab === 'leaderboard' ? (
               <GroupLeaderboardPanel
                 groupId={groupId}
                 members={members}
                 isAdmin={isAdmin}
+                refreshToken={dataRefreshToken}
                 onOpenTab={selectDetailTab}
                 onOpenAppTab={onOpenTab}
                 onRequestLog={openLogActivity}
@@ -739,6 +843,24 @@ function GroupsPage({ onOpenTab, onRequestAuth }) {
                 </div>
               </div>
             ) : null}
+
+            {groupAlert ? (
+              <div
+                className="achievement-toast groups-alert-toast"
+                role="status"
+                aria-live="polite"
+              >
+                <p className="achievement-toast-kicker">Groups</p>
+                <p className="achievement-toast-title">{groupAlert}</p>
+                <button
+                  type="button"
+                  className="achievement-toast-dismiss"
+                  onClick={() => setGroupAlert(null)}
+                >
+                  Got it
+                </button>
+              </div>
+            ) : null}
           </>
         ) : null}
       </main>
@@ -804,7 +926,8 @@ function GroupsPage({ onOpenTab, onRequestAuth }) {
           <p className="calc-hint">Loading groups…</p>
         ) : groups.length === 0 ? (
           <p className="calc-hint">
-            You aren&apos;t part of any groups yet.
+            You aren&apos;t part of any groups yet. Create one or join with
+            an invite code.
           </p>
         ) : (
           <ul className="groups-card-list">
@@ -827,7 +950,9 @@ function GroupsPage({ onOpenTab, onRequestAuth }) {
                           row.last_activity_at,
                         )}`
                       : 'No activity yet'}
-                    {row.invite_code ? ` · Code ${row.invite_code}` : ''}
+                    {row.my_role === 'admin' && row.invite_code
+                      ? ` · Code ${row.invite_code}`
+                      : ''}
                   </p>
                 </div>
                 <button
