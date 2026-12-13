@@ -72,6 +72,7 @@ function AboutPage({ onOpenTab }) {
               { tab: 'fran-guide', label: 'What is Fran?' },
               { tab: 'murph-guide', label: 'What is Murph?' },
               { tab: 'cindy-guide', label: 'What is Cindy?' },
+              { tab: 'train', label: 'Train' },
             ].map((guide) => (
               <li key={guide.tab}>
                 <a

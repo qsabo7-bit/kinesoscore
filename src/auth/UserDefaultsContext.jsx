@@ -10,6 +10,12 @@ import {
 import { useAuth } from './AuthContext'
 import { isEstimated5kDefaultKey } from '../lib/runningTracking'
 import {
+  clearGuestDefaults,
+  mergeGuestDefaultsInto,
+  readGuestDefaults,
+  writeGuestDefault,
+} from '../lib/guestDefaults'
+import {
   EMPTY_USER_DEFAULTS,
   clearLocalDefaults,
   fetchUserDefaults,
@@ -51,7 +57,14 @@ export function UserDefaultsProvider({ children }) {
     setReady(false)
     fetchUserDefaults(userId).then((loaded) => {
       if (cancelled) return
-      setDefaults(loaded)
+      const guest = readGuestDefaults()
+      const merged = mergeGuestDefaultsInto(loaded, guest)
+      const guestHadValues = Object.values(guest).some((value) => value !== '')
+      if (guestHadValues) {
+        clearGuestDefaults()
+        saveUserDefaults(userId, merged)
+      }
+      setDefaults(merged)
       setReady(true)
     })
 
@@ -168,6 +181,8 @@ export function useUserDefaults() {
 
 /**
  * Local state seeded from shared user defaults; writes back while signed in.
+ * Guests keep the same fields in sessionStorage for this tab, then copy into
+ * the profile once on login.
  * Remounting a calculator reloads the latest shared value for that field.
  *
  * Estimated 5K keys (`fiveKHours` / `Minutes` / `Seconds`) also follow external
@@ -202,7 +217,9 @@ export function useSyncedDefault(key, fallback = '') {
     if (!ready) return
 
     if (!isAuthenticated) {
-      setValue(fallback)
+      const stored = readGuestDefaults()[key]
+      const storedStr = stored == null ? '' : String(stored)
+      setValue(storedStr !== '' ? storedStr : fallback)
       setIsAutoFilled(false)
       return
     }
@@ -256,6 +273,8 @@ export function useSyncedDefault(key, fallback = '') {
 
       if (isAuthenticated) {
         patchDefaults({ [key]: normalized })
+      } else {
+        writeGuestDefault(key, normalized)
       }
     },
     [

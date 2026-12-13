@@ -26,6 +26,7 @@ import {
   setPinnedBoardId,
 } from '../lib/groupPrefs'
 import { useAuth } from '../auth/AuthContext'
+import ConfirmDialog from '../components/ConfirmDialog'
 
 /**
  * Group leaderboard — same filter + table chrome as the site Leaderboard,
@@ -63,6 +64,7 @@ function GroupLeaderboardPanel({
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [removingId, setRemovingId] = useState(null)
+  const [pendingRemove, setPendingRemove] = useState(null)
 
   const weekEnd = useMemo(() => localWeekEndKey(weekStart), [weekStart])
 
@@ -316,16 +318,26 @@ function GroupLeaderboardPanel({
     return () => window.clearInterval(id)
   }, [groupId, reloadBoardData])
 
-  const handleAdminRemove = async (row) => {
+  const handleAdminRemove = (row) => {
     if (!isAdmin || !selected || !row?.user_id || removingId) return
     const label = row.leaderboard_name || 'this member'
     const boardLabel = selected.label || 'this board'
-    const confirmMsg =
-      selected.kind === 'activity'
-        ? `Remove ${label}'s ${boardLabel} total for this week? All of their logs for this activity in the week will be deleted.`
-        : `Remove ${label}'s ${boardLabel} result from this group board?`
-    if (!window.confirm(confirmMsg)) return
+    setPendingRemove({
+      row,
+      title: 'Remove this result?',
+      body:
+        selected.kind === 'activity'
+          ? `Remove ${label}’s ${boardLabel} total for this week? All of their logs for this activity in the week will be deleted.`
+          : `Remove ${label}’s ${boardLabel} result from this group board?`,
+    })
+  }
 
+  const confirmAdminRemove = async () => {
+    const row = pendingRemove?.row
+    if (!isAdmin || !selected || !row?.user_id || removingId) return
+    const label = row.leaderboard_name || 'this member'
+    const boardLabel = selected.label || 'this board'
+    setPendingRemove(null)
     setRemovingId(row.user_id)
     setError('')
     setNotice('')
@@ -567,6 +579,18 @@ function GroupLeaderboardPanel({
           </section>
         </>
       )}
+
+      <ConfirmDialog
+        open={Boolean(pendingRemove)}
+        eyebrow="Groups"
+        title={pendingRemove?.title || 'Remove this result?'}
+        body={pendingRemove?.body}
+        confirmLabel="Remove"
+        danger
+        busy={Boolean(removingId)}
+        onCancel={() => setPendingRemove(null)}
+        onConfirm={confirmAdminRemove}
+      />
     </section>
   )
 }

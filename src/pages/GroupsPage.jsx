@@ -35,6 +35,7 @@ import {
 } from '../lib/groupPrefs'
 import { useFocusTrap } from '../lib/useFocusTrap'
 import { isSupabaseConfigured } from '../supabaseClient'
+import ConfirmDialog from '../components/ConfirmDialog'
 import GroupActivityPanel from './GroupActivityPanel'
 import GroupLeaderboardPanel from './GroupLeaderboardPanel'
 import GroupOverviewPanel from './GroupOverviewPanel'
@@ -94,6 +95,7 @@ function GroupsPage({ onOpenTab, onRequestAuth }) {
   const [peopleQuery, setPeopleQuery] = useState('')
   const [mobileMoreOpen, setMobileMoreOpen] = useState(false)
   const [groupAlert, setGroupAlert] = useState(null)
+  const [pendingConfirm, setPendingConfirm] = useState(null)
   const moreWrapRef = useRef(null)
   const membersRef = useRef(members)
   membersRef.current = members
@@ -179,9 +181,16 @@ function GroupsPage({ onOpenTab, onRequestAuth }) {
       try {
         const weekStart = localWeekStartKey()
         const weekEnd = localWeekEndKey(weekStart)
+        const cursor = getGroupNotifyCursor(groupId)
         const [types, logs, weekLogs] = await Promise.all([
           fetchGroupActivityTypes(groupId),
-          fetchGroupActivityLogsRecent(groupId, 40),
+          fetchGroupActivityLogsRecent(
+            groupId,
+            100,
+            cursor.seeded && cursor.lastLogAt
+              ? { since: cursor.lastLogAt }
+              : {},
+          ),
           fetchGroupActivityLogsForWeek(groupId, weekStart, weekEnd),
         ])
         if (cancelled) return
@@ -332,56 +341,73 @@ function GroupsPage({ onOpenTab, onRequestAuth }) {
     }
   }
 
-  const handleLeave = async () => {
+  const isAdmin = myRole === 'admin'
+
+  const handleLeave = () => {
     if (!groupId || busy) return
     if (isAdmin) {
-      if (
-        !window.confirm(
-          `You're the admin of this group.\n\nLeaving will permanently delete the group and all group-specific data for everyone.\n\nDelete “${group?.name || 'this group'}”?`,
-        )
-      ) {
-        return
-      }
-    } else if (
-      !window.confirm(
-        'Leave this group? Your logs and shared assessments will be removed from the group.',
-      )
-    ) {
+      setPendingConfirm({
+        kind: 'leave',
+        title: 'Delete this group?',
+        body: `You’re the admin of this group. Leaving permanently deletes the group and all group-specific data for everyone. Delete “${group?.name || 'this group'}”?`,
+        confirmLabel: 'Delete group',
+        danger: true,
+      })
       return
     }
-    setBusy(true)
-    setError('')
-    try {
-      await leaveGroup(groupId)
-      setNotice(
-        isAdmin ? 'Group deleted.' : 'You left the group.',
-      )
-      goToList()
-      await refreshList()
-    } catch (err) {
-      setError(friendlyGroupError(err, 'Could not leave group.'))
-    } finally {
-      setBusy(false)
-    }
+    setPendingConfirm({
+      kind: 'leave',
+      title: 'Leave this group?',
+      body: 'Your logs and shared assessments will be removed from the group.',
+      confirmLabel: 'Leave group',
+      danger: true,
+    })
   }
 
-  const handleRemoveMember = async (memberUserId, handle) => {
+  const handleRemoveMember = (memberUserId, handle) => {
     if (!groupId || busy || !memberUserId) return
-    if (!window.confirm(`Remove ${handle} from this group?`)) return
+    setPendingConfirm({
+      kind: 'kick',
+      memberUserId,
+      title: 'Remove this member?',
+      body: `Remove ${handle} from this group? Their logs and shares with this group will be removed.`,
+      confirmLabel: 'Remove member',
+      danger: true,
+    })
+  }
+
+  const runPendingConfirm = async () => {
+    if (!pendingConfirm || !groupId) return
+    const action = pendingConfirm
+    setPendingConfirm(null)
     setBusy(true)
     setError('')
     try {
-      await removeGroupMember(groupId, memberUserId)
-      setMembers((list) => list.filter((m) => m.user_id !== memberUserId))
-      setNotice('Member removed.')
+      if (action.kind === 'leave') {
+        await leaveGroup(groupId)
+        setNotice(isAdmin ? 'Group deleted.' : 'You left the group.')
+        goToList()
+        await refreshList()
+      } else if (action.kind === 'kick' && action.memberUserId) {
+        await removeGroupMember(groupId, action.memberUserId)
+        setMembers((list) =>
+          list.filter((m) => m.user_id !== action.memberUserId),
+        )
+        setNotice('Member removed.')
+      }
     } catch (err) {
-      setError(friendlyGroupError(err, 'Could not remove member.'))
+      setError(
+        friendlyGroupError(
+          err,
+          action.kind === 'kick'
+            ? 'Could not remove member.'
+            : 'Could not leave group.',
+        ),
+      )
     } finally {
       setBusy(false)
     }
   }
-
-  const isAdmin = myRole === 'admin'
 
   const openLogActivity = () => {
     setLogModalOpen(true)
@@ -1073,6 +1099,18 @@ function GroupsPage({ onOpenTab, onRequestAuth }) {
           </div>
         </div>
       ) : null}
+
+      <ConfirmDialog
+        open={Boolean(pendingConfirm)}
+        eyebrow="Groups"
+        title={pendingConfirm?.title || ''}
+        body={pendingConfirm?.body}
+        confirmLabel={pendingConfirm?.confirmLabel || 'Confirm'}
+        danger={Boolean(pendingConfirm?.danger)}
+        busy={busy}
+        onCancel={() => setPendingConfirm(null)}
+        onConfirm={runPendingConfirm}
+      />
     </main>
   )
 }

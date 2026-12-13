@@ -1,4 +1,5 @@
 import { BRAND } from './brand.js'
+import { TRAIN_HUB_SEO, buildTrainTopicSeo } from './trainCatalog.js'
 
 /**
  * SEO / sharing configuration for KinesoScore.
@@ -651,6 +652,8 @@ export const PAGE_SEO = {
       { name: 'Habit XP', path: '/leaderboard/habits' },
     ],
   },
+  train: TRAIN_HUB_SEO,
+  ...buildTrainTopicSeo(),
   'not-found': {
     tab: 'not-found',
     path: '/404',

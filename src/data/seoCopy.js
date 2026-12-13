@@ -1,3 +1,5 @@
+import { TRAIN_HUB_FAQS } from './trainCatalog.js'
+
 /** Concise SEO / educational copy for public calculator pages. */
 
 /** Shared closing CTA pointing to the overall myKinesoScore™ calculator. */
@@ -1335,6 +1337,7 @@ export const VO2_MAX_GUIDE_SEO = {
 
 /** FAQs attached to document JSON-LD by App tab / PAGE_SEO key. */
 export const PAGE_FAQS_BY_TAB = {
+  train: TRAIN_HUB_FAQS,
   home: [
     {
       question: 'How does KinesoScore compare fitness performance?',

@@ -20,6 +20,7 @@ function GuestSaveScorePrompt({
   score,
   placeLabel = null,
   placeRank = null,
+  isSample = false,
   boardLabel = 'This Week',
   onRequestAuth,
 }) {
@@ -56,15 +57,19 @@ function GuestSaveScorePrompt({
           <p className="guest-save-prompt-rank">
             <span className="guest-save-prompt-hash">~#</span>
             <span className="guest-save-prompt-number">{placeRank}</span>
-            <span className="guest-save-prompt-rank-label">this week</span>
+            <span className="guest-save-prompt-rank-label">
+              {isSample ? 'sample board' : 'this week'}
+            </span>
           </p>
         ) : null}
         <p className="guest-save-prompt-lead">
-          {placeRank
-            ? 'Create a free account to save this score and claim a real This Week spot.'
-            : placeLabel
-              ? `${placeLabel} Create a free account to save this score and claim a real This Week spot.`
-              : `Create a free account to save this score and open your private dashboard — history, trends, and This Week boards.`}
+          {placeRank && isSample
+            ? 'Preview against sample rankings. Create a free account to save this score and claim a real This Week spot.'
+            : placeRank
+              ? 'Create a free account to save this score and claim a real This Week spot.'
+              : placeLabel
+                ? `${placeLabel} Create a free account to save this score and claim a real This Week spot.`
+                : `Create a free account to save this score and open your private dashboard — history, trends, and This Week boards.`}
         </p>
       </div>
       <div className="guest-save-prompt-actions">

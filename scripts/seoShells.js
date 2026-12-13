@@ -17,16 +17,6 @@ import {
 } from '../src/data/seo.js'
 import { PAGE_FAQS_BY_TAB } from '../src/data/seoCopy.js'
 
-const SKIP_SHELL_TABS = new Set([
-  'dashboard',
-  'habits',
-  'groups',
-  'account',
-  'login',
-  'signup',
-  'reset-password',
-])
-
 function escapeAttr(value) {
   return String(value)
     .replace(/&/g, '&amp;')
@@ -228,9 +218,7 @@ export async function generateSeoArtifacts({ distDir, publicDir }) {
   const templatePath = path.join(distDir, 'index.html')
   const template = await readFile(templatePath, 'utf8')
 
-  const shellPages = Object.values(PAGE_SEO).filter(
-    (page) => !SKIP_SHELL_TABS.has(page.tab),
-  )
+  const shellPages = Object.values(PAGE_SEO)
 
   for (const page of shellPages) {
     const html = applyPageSeo(template, page)
@@ -238,6 +226,13 @@ export async function generateSeoArtifacts({ distDir, publicDir }) {
     await mkdir(path.dirname(outPath), { recursive: true })
     await writeFile(outPath, html, 'utf8')
     console.log(`SEO shell: ${page.path}`)
+  }
+
+  const notFoundPage = PAGE_SEO['not-found']
+  if (notFoundPage) {
+    const notFoundHtml = applyPageSeo(template, notFoundPage)
+    await writeFile(path.join(distDir, '404.html'), notFoundHtml, 'utf8')
+    console.log('SEO shell: /404.html')
   }
 
   const sitemap = buildSitemapXml(PUBLIC_SEO_PAGES)

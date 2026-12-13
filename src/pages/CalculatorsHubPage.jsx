@@ -68,6 +68,20 @@ function CalculatorsHubPage({ onOpenTab }) {
     tools: calculatorsByCategory(category.id),
   })).filter((group) => group.tools.length > 0)
 
+  const handleTrainClick = (event) => {
+    if (
+      !onOpenTab ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    ) {
+      return
+    }
+    event.preventDefault()
+    onOpenTab('train')
+  }
+
   return (
     <main className="page calculators-hub-page">
       <header className="page-header">
@@ -78,6 +92,15 @@ function CalculatorsHubPage({ onOpenTab }) {
           <span className={BRAND_CASING_CLASS}>{BRAND.scoreName}</span>, fitness
           assessments, and military assessments — with optional private
           progress tracking.
+        </p>
+        <p>
+          <a
+            className="tool-link"
+            href={pathForTab('train')}
+            onClick={handleTrainClick}
+          >
+            Train for these tests
+          </a>
         </p>
       </header>
 

@@ -237,6 +237,11 @@ export const navTabs = [
     status: 'ready',
   },
   {
+    id: 'train',
+    name: 'Train',
+    status: 'ready',
+  },
+  {
     id: 'habits',
     name: 'Habits',
     status: 'ready',

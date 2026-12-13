@@ -634,6 +634,16 @@ function DashboardPage({ onOpenTab, onRequestAuth }) {
           <p className="page-lead">
             {isDense ? 'Your week at a glance' : 'Your Fitness Progress'}
           </p>
+          <p className="calc-hint">
+            <button
+              type="button"
+              className="tool-link"
+              onClick={() => onOpenTab?.('train')}
+            >
+              Open Train
+            </button>
+            {' — templates for the tests you log here.'}
+          </p>
         </div>
 
         {model.fpcScore ? (

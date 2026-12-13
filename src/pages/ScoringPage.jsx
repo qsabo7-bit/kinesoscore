@@ -37,6 +37,7 @@ import {
 } from '../calculations'
 import { STRENGTH_LIFTS } from '../data/strengthNorms'
 import { BRAND, BRAND_CASING_CLASS } from '../data/brand'
+import { pathForTab } from '../data/seo'
 import { SCORING_SEO } from '../data/seoCopy'
 import { FPC_SCORE_LOCKED_PREVIEW } from '../components/tracking'
 import {
@@ -352,6 +353,7 @@ function ScoringPage({ onRequestAuth, onOpenTab }) {
   const [weekPlaceRows, setWeekPlaceRows] = useState(() =>
     getLeaderboardSampleRows('mykinesoscore'),
   )
+  const [weekPlaceIsSample, setWeekPlaceIsSample] = useState(true)
 
   useEffect(() => {
     if (!result.score?.FPCScore || !isSupabaseConfigured) return undefined
@@ -361,6 +363,7 @@ function ScoringPage({ onRequestAuth, onOpenTab }) {
         if (cancelled) return
         if (Array.isArray(live) && live.length > 0) {
           setWeekPlaceRows(live)
+          setWeekPlaceIsSample(false)
         }
       })
       .catch(() => {
@@ -908,11 +911,37 @@ function ScoringPage({ onRequestAuth, onOpenTab }) {
         />
       ) : null}
 
+      {result.score ? (
+        <p className="train-from-score">
+          <a
+            className="tool-link"
+            href={pathForTab('train-score')}
+            onClick={(event) => {
+              if (
+                !onOpenTab ||
+                event.metaKey ||
+                event.ctrlKey ||
+                event.shiftKey ||
+                event.altKey
+              ) {
+                return
+              }
+              event.preventDefault()
+              onOpenTab('train-score')
+            }}
+          >
+            Train for this score
+          </a>
+          {' — strength and running templates, then retest here.'}
+        </p>
+      ) : null}
+
       {result.score && !authLoading && !isAuthenticated ? (
-        <GuestSaveScorePrompt
+        <GuestSaveScorePrompt>
           score={result.score.FPCScore}
           placeLabel={guestWeekPlaceLabel}
           placeRank={guestWeekPlace?.rank ?? null}
+          isSample={weekPlaceIsSample}
           boardLabel={leaderboardBoardLabel('mykinesoscore')}
           onRequestAuth={onRequestAuth}
         />

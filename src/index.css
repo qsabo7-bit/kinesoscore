@@ -3638,6 +3638,10 @@ a:focus-visible {
   color: var(--text);
 }
 
+.confirm-modal-body {
+  white-space: pre-wrap;
+}
+
 .confirm-actions {
   display: flex;
   flex-wrap: wrap;
@@ -10386,6 +10390,12 @@ a:focus-visible {
   font-size: 0.85rem;
 }
 
+.groups-settings-nav-btn.is-active {
+  border-color: color-mix(in srgb, var(--accent) 55%, var(--border));
+  background: color-mix(in srgb, var(--accent) 16%, var(--bg-elevated));
+  color: var(--text-strong);
+}
+
 .groups-settings-fold {
   display: flex;
   align-items: center;
@@ -11702,5 +11712,182 @@ a:focus-visible {
 
   .guest-week-place-browse {
     text-align: center;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Train
+   --------------------------------------------------------------------------- */
+
+.train-page {
+  display: grid;
+  gap: 1.15rem;
+}
+
+.train-pillar-grid {
+  display: grid;
+  gap: 0.85rem;
+}
+
+@media (min-width: 720px) {
+  .train-pillar-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+.train-pillar {
+  display: grid;
+  gap: 0.45rem;
+  padding: 0.9rem 1rem;
+  border: var(--control-border);
+  border-radius: var(--control-radius);
+  background: var(--bg-elevated);
+}
+
+.train-topic-links {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.35rem;
+}
+
+.train-topic-link {
+  display: block;
+  min-height: 2.5rem;
+  padding: 0.45rem 0.15rem;
+  font-weight: 650;
+  color: var(--text-strong);
+  text-decoration: none;
+}
+
+.train-topic-link:hover,
+.train-topic-link:focus-visible {
+  color: var(--accent);
+}
+
+.train-plan {
+  display: grid;
+  gap: 0.75rem;
+  padding: 0.95rem 1rem;
+  border: var(--control-border);
+  border-radius: var(--control-radius);
+  background: var(--bg-elevated);
+}
+
+.train-plan-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+.train-plan-title {
+  margin: 0;
+  font-size: 1.05rem;
+}
+
+.train-plan-meta {
+  margin: 0.2rem 0 0;
+  color: var(--muted-strong);
+  font-size: 0.88rem;
+}
+
+.train-pin-btn.is-on {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--border));
+}
+
+.train-week {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+
+.train-session {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.train-session-day {
+  margin: 0;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted-strong);
+}
+
+.train-session-title {
+  margin: 0;
+  font-weight: 650;
+}
+
+.train-session-items {
+  list-style: none;
+  margin: 0.35rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 0.45rem;
+}
+
+.train-session-items li {
+  display: grid;
+  gap: 0.1rem;
+  padding: 0.55rem 0.65rem;
+  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+  border-radius: calc(var(--control-radius) - 2px);
+}
+
+.train-item-name {
+  font-weight: 650;
+}
+
+.train-item-work,
+.train-item-rest,
+.train-item-notes {
+  font-size: 0.88rem;
+  color: var(--muted-strong);
+}
+
+.train-related {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1.1rem;
+}
+
+.train-source-list {
+  margin: 0.35rem 0 0;
+  padding-left: 1.1rem;
+}
+
+.train-source-cat {
+  color: var(--muted-strong);
+}
+
+.train-pinned-banner,
+.train-from-score {
+  margin: 0;
+}
+
+.dashboard-hero-copy .tool-link {
+  display: inline;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--accent);
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+@media (max-width: 719px) {
+  .train-plan-head {
+    flex-direction: column;
+  }
+
+  .train-pin-btn {
+    width: 100%;
   }
 }

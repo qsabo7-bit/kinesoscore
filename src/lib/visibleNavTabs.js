@@ -15,6 +15,7 @@ export function getVisibleNavTabs({ isAuthenticated, showLogin }) {
   }
 
   tabs.push({ id: 'calculators', name: 'Calculators' })
+  tabs.push({ id: 'train', name: 'Train' })
 
   if (isAuthenticated) {
     tabs.push({ id: 'habits', name: 'Habits' })

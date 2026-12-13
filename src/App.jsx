@@ -70,6 +70,7 @@ const TermsPage = lazy(() => import('./pages/TermsPage'))
 const LeaderboardPage = lazy(() => import('./pages/LeaderboardPage'))
 const HabitsPage = lazy(() => import('./pages/HabitsPage'))
 const GroupsPage = lazy(() => import('./pages/GroupsPage'))
+const TrainPage = lazy(() => import('./pages/TrainPage'))
 
 const EMAIL_CONFIRMED_MESSAGE =
   'Email confirmed. Log in to access your KinesoScore account.'
@@ -135,6 +136,13 @@ function App() {
     ) {
       window.history.pushState({}, '', '/groups')
       window.dispatchEvent(new PopStateEvent('popstate'))
+    }
+    if (
+      tab === 'train' &&
+      typeof window !== 'undefined' &&
+      window.location.pathname.replace(/\/+$/, '').startsWith('/train/')
+    ) {
+      window.history.pushState({}, '', '/train')
     }
     setActiveTab(tab)
   }
@@ -467,6 +475,10 @@ function App() {
         onOpenTab={handleTabChange}
         onRequestAuth={requestAuth}
       />
+    )
+  } else if (renderTab === 'train') {
+    content = (
+      <TrainPage onOpenTab={handleTabChange} activeTab={activeTab} />
     )
   } else if (renderTab === 'about') {
     content = <AboutPage onOpenTab={handleTabChange} />

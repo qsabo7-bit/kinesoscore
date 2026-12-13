@@ -107,7 +107,7 @@ function RunningPage({ onRequestAuth, onOpenTab }) {
     <main className="page">
       <header className="page-header">
         <p className="page-eyebrow">Running</p>
-        <h1>Race Predictor</h1>
+        <h1>Running Calculator</h1>
         <p className="page-lead">
           Enter a recent race or time trial. Optionally add age and gender to
           compare your equivalent 5K against RunRepeat’s multi-million race

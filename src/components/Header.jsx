@@ -21,11 +21,12 @@ function Header({ activeTab, onTabChange }) {
   const { isAuthenticated, firstName, avatarId, loading } = useAuth()
   const calculatorActive = isCalculatorTab(activeTab)
   const stickyHighlightTab = stickyToolsHighlightTab(activeTab)
-  // Compact mark on Home / About / Dashboard (signed-in Home redirects to Dashboard).
+  // Compact mark on Home / About / Dashboard.
   const useBrandMark =
     activeTab === 'home' ||
     activeTab === 'about' ||
     activeTab === 'dashboard'
+  const brandTab = !loading && isAuthenticated ? 'dashboard' : 'home'
   const scrollY = useWindowScrollY(activeTab)
   const scrolled = scrollY > 8
   const [menuOpen, setMenuOpen] = useState(false)
@@ -145,7 +146,6 @@ function Header({ activeTab, onTabChange }) {
       <a
         key={tool.id}
         href={pathForTab(tool.id)}
-        tabIndex={calculatorActive ? undefined : -1}
         className={`sub-nav-tab${isActive ? ' is-active' : ''}${tool.id === 'scoring' ? ' is-mykinesoscore brand-casing' : ''}`}
         onClick={(event) => go(event, tool.id)}
         aria-current={isActive ? 'page' : undefined}
@@ -208,8 +208,8 @@ function Header({ activeTab, onTabChange }) {
         <div className="site-header-top">
           <a
             className={`brand${useBrandMark ? ' is-mark-icon' : ''}`}
-            href={pathForTab('home')}
-            onClick={(event) => go(event, 'home')}
+            href={pathForTab(brandTab)}
+            onClick={(event) => go(event, brandTab)}
             title={BRAND.full}
             aria-label={BRAND.full}
           >

@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
+import ConfirmDialog from '../components/ConfirmDialog'
 import ProfileAvatar from '../components/ProfileAvatar'
 import {
   AVATAR_CATALOG,
@@ -40,6 +41,12 @@ const ADMIN_SECTIONS = [
   { id: 'challenge', label: 'Challenge' },
   { id: 'ownership', label: 'Ownership' },
   { id: 'leave', label: 'Delete group' },
+]
+
+const MEMBER_SECTIONS = [
+  { id: 'notifications', label: 'Notifications' },
+  { id: 'shares', label: 'My shares' },
+  { id: 'leave', label: 'Leave group' },
 ]
 
 function GroupNotifyFields({ notifyPrefs, onToggle }) {
@@ -152,15 +159,8 @@ function GroupSettingsPanel({
   const [notifyPrefs, setNotifyPrefsState] = useState(() =>
     getGroupNotifyPrefs(groupId),
   )
-  const [openSections, setOpenSections] = useState(() => ({
-    notifications: true,
-    profile: true,
-    activities: true,
-    assessments: true,
-    challenge: false,
-    ownership: false,
-    leave: false,
-  }))
+  const [openSection, setOpenSection] = useState('notifications')
+  const [pendingTransfer, setPendingTransfer] = useState(false)
   const [boardsError, setBoardsError] = useState('')
 
   const avatarPickerRef = useRef(null)
@@ -292,18 +292,8 @@ function GroupSettingsPanel({
 
   const challengePreviewType = enabledTypes.find((t) => t.id === challengeTypeId)
 
-  const scrollToSection = (id) => {
-    setOpenSections((prev) => ({ ...prev, [id]: true }))
-    requestAnimationFrame(() => {
-      document.getElementById(`groups-settings-${id}`)?.scrollIntoView({
-        behavior: 'smooth',
-        block: 'start',
-      })
-    })
-  }
-
-  const toggleSection = (id) => {
-    setOpenSections((prev) => ({ ...prev, [id]: !prev[id] }))
+  const selectSection = (id) => {
+    setOpenSection(id)
   }
 
   const flashLocal = (msg) => {
@@ -501,7 +491,7 @@ function GroupSettingsPanel({
       setCustomUnit('reps')
       setCustomHigher(true)
       setNotice(`Added “${created.name}”.`)
-      setOpenSections((prev) => ({ ...prev, activities: true }))
+      setOpenSection('activities')
     } catch (err) {
       setError(friendlyGroupError(err, 'Could not add activity.'))
     } finally {
@@ -583,17 +573,14 @@ function GroupSettingsPanel({
     }
   }
 
-  const handleTransferAdmin = async () => {
+  const handleTransferAdmin = () => {
     if (saving || !transferUserId) return
-    const target = members.find((m) => m.user_id === transferUserId)
-    const label = memberLabel(target)
-    if (
-      !window.confirm(
-        `Transfer admin to ${label}? You will become a regular member.`,
-      )
-    ) {
-      return
-    }
+    setPendingTransfer(true)
+  }
+
+  const confirmTransferAdmin = async () => {
+    if (saving || !transferUserId) return
+    setPendingTransfer(false)
     setSaving(true)
     setError('')
     setNotice('')
@@ -653,12 +640,30 @@ function GroupSettingsPanel({
     return (
       <section className="groups-settings" aria-label="Group settings">
         <h2 className="groups-section-title">Group Settings</h2>
+        <nav className="groups-settings-nav" role="tablist" aria-label="Settings sections">
+          {MEMBER_SECTIONS.map((sec) => (
+            <button
+              key={sec.id}
+              type="button"
+              role="tab"
+              aria-selected={openSection === sec.id}
+              className={`btn btn-ghost groups-settings-nav-btn${
+                openSection === sec.id ? ' is-active' : ''
+              }`}
+              onClick={() => selectSection(sec.id)}
+            >
+              {sec.label}
+            </button>
+          ))}
+        </nav>
         {error ? <p className="feedback feedback-error">{error}</p> : null}
         {notice ? <p className="feedback feedback-success">{notice}</p> : null}
 
+        {openSection === 'notifications' ? (
         <section
           className="groups-settings-block"
           aria-labelledby="groups-notify-heading"
+          role="tabpanel"
         >
           <h3 id="groups-notify-heading" className="groups-settings-block-title">
             Notifications
@@ -668,10 +673,13 @@ function GroupSettingsPanel({
             onToggle={handleNotifyToggle}
           />
         </section>
+        ) : null}
 
+        {openSection === 'shares' ? (
         <section
           className="groups-settings-block"
           aria-labelledby="groups-my-shares-heading"
+          role="tabpanel"
         >
           <h3
             id="groups-my-shares-heading"
@@ -712,10 +720,13 @@ function GroupSettingsPanel({
             </ul>
           )}
         </section>
+        ) : null}
 
+        {openSection === 'leave' ? (
         <section
           className="groups-leave-zone"
           aria-labelledby="groups-leave-heading"
+          role="tabpanel"
         >
           <h3 id="groups-leave-heading" className="groups-settings-block-title">
             Leave group
@@ -733,23 +744,28 @@ function GroupSettingsPanel({
             Leave group
           </button>
         </section>
+        ) : null}
       </section>
     )
   }
 
-  const sectionOpen = (id) => openSections[id] !== false
+  const transferTarget = members.find((m) => m.user_id === transferUserId)
 
   return (
     <section className="groups-settings" aria-label="Group settings">
       <h2 className="groups-section-title">Group Settings</h2>
 
-      <nav className="groups-settings-nav" aria-label="Settings sections">
+      <nav className="groups-settings-nav" role="tablist" aria-label="Settings sections">
         {ADMIN_SECTIONS.map((sec) => (
           <button
             key={sec.id}
             type="button"
-            className="btn btn-ghost groups-settings-nav-btn"
-            onClick={() => scrollToSection(sec.id)}
+            role="tab"
+            aria-selected={openSection === sec.id}
+            className={`btn btn-ghost groups-settings-nav-btn${
+              openSection === sec.id ? ' is-active' : ''
+            }`}
+            onClick={() => selectSection(sec.id)}
           >
             {sec.label}
           </button>
@@ -764,52 +780,33 @@ function GroupSettingsPanel({
         </p>
       ) : null}
 
+      {openSection === 'notifications' ? (
       <section
         id="groups-settings-notifications"
         className="groups-settings-block"
         aria-labelledby="groups-notify-heading"
+        role="tabpanel"
       >
-        <button
-          type="button"
-          className="groups-settings-fold"
-          aria-expanded={sectionOpen('notifications')}
-          onClick={() => toggleSection('notifications')}
-        >
-          <h3 id="groups-notify-heading" className="groups-settings-block-title">
-            Notifications
-          </h3>
-          <span className="groups-settings-fold-hint">
-            {sectionOpen('notifications') ? 'Hide' : 'Show'}
-          </span>
-        </button>
-        {sectionOpen('notifications') ? (
-          <GroupNotifyFields
-            notifyPrefs={notifyPrefs}
-            onToggle={handleNotifyToggle}
-          />
-        ) : null}
+        <h3 id="groups-notify-heading" className="groups-settings-block-title">
+          Notifications
+        </h3>
+        <GroupNotifyFields
+          notifyPrefs={notifyPrefs}
+          onToggle={handleNotifyToggle}
+        />
       </section>
+      ) : null}
 
-      {/* Profile */}
+      {openSection === 'profile' ? (
       <section
         id="groups-settings-profile"
         className="groups-settings-block"
         aria-labelledby="groups-profile-heading"
+        role="tabpanel"
       >
-        <button
-          type="button"
-          className="groups-settings-fold"
-          aria-expanded={sectionOpen('profile')}
-          onClick={() => toggleSection('profile')}
-        >
-          <h3 id="groups-profile-heading" className="groups-settings-block-title">
-            Profile
-          </h3>
-          <span className="groups-settings-fold-hint">
-            {sectionOpen('profile') ? 'Hide' : 'Show'}
-          </span>
-        </button>
-        {sectionOpen('profile') ? (
+        <h3 id="groups-profile-heading" className="groups-settings-block-title">
+          Profile
+        </h3>
           <form
             className="calc-form groups-settings-form"
             onSubmit={handleSaveProfile}
@@ -911,33 +908,22 @@ function GroupSettingsPanel({
               ) : null}
             </div>
           </form>
-        ) : null}
       </section>
+      ) : null}
 
-      {/* Activities matrix */}
+      {openSection === 'activities' ? (
       <section
         id="groups-settings-activities"
         className="groups-settings-block"
         aria-labelledby="groups-activities-heading"
+        role="tabpanel"
       >
-        <button
-          type="button"
-          className="groups-settings-fold"
-          aria-expanded={sectionOpen('activities')}
-          onClick={() => toggleSection('activities')}
+        <h3
+          id="groups-activities-heading"
+          className="groups-settings-block-title"
         >
-          <h3
-            id="groups-activities-heading"
-            className="groups-settings-block-title"
-          >
-            Activities
-          </h3>
-          <span className="groups-settings-fold-hint">
-            {sectionOpen('activities') ? 'Hide' : 'Show'}
-          </span>
-        </button>
-        {sectionOpen('activities') ? (
-          <>
+          Activities
+        </h3>
             <p className="calc-hint">
               Logging, Overview (max {OVERVIEW_MAX}), Leaderboard, and weekly
               goal — one place per activity.
@@ -1122,36 +1108,22 @@ function GroupSettingsPanel({
                 </button>
               </div>
             </form>
-          </>
-        ) : null}
       </section>
+      ) : null}
 
-      {/* Assessment boards */}
+      {openSection === 'assessments' ? (
       <section
         id="groups-settings-assessments"
         className="groups-settings-block"
         aria-labelledby="groups-assessments-heading"
+        role="tabpanel"
       >
-        <button
-          type="button"
-          className="groups-settings-fold"
-          aria-expanded={sectionOpen('assessments')}
-          onClick={() => toggleSection('assessments')}
+        <h3
+          id="groups-assessments-heading"
+          className="groups-settings-block-title"
         >
-          <h3
-            id="groups-assessments-heading"
-            className="groups-settings-block-title"
-          >
-            Assessment boards
-          </h3>
-          <span className="groups-settings-fold-hint">
-            {sectionOpen('assessments')
-              ? 'Hide'
-              : `${assessmentEnabledCount} on`}
-          </span>
-        </button>
-        {sectionOpen('assessments') ? (
-          <>
+          Assessment boards
+        </h3>
             <p className="calc-hint">
               Tap to add a board on the Leaderboard tab. Members share a saved
               result with this group before it appears.
@@ -1206,34 +1178,22 @@ function GroupSettingsPanel({
                 </div>
               ))}
             </div>
-          </>
-        ) : null}
       </section>
+      ) : null}
 
-      {/* Challenge */}
+      {openSection === 'challenge' ? (
       <section
         id="groups-settings-challenge"
         className="groups-settings-block"
         aria-labelledby="groups-challenge-heading"
+        role="tabpanel"
       >
-        <button
-          type="button"
-          className="groups-settings-fold"
-          aria-expanded={sectionOpen('challenge')}
-          onClick={() => toggleSection('challenge')}
+        <h3
+          id="groups-challenge-heading"
+          className="groups-settings-block-title"
         >
-          <h3
-            id="groups-challenge-heading"
-            className="groups-settings-block-title"
-          >
-            Weekly challenge
-          </h3>
-          <span className="groups-settings-fold-hint">
-            {sectionOpen('challenge') ? 'Hide' : 'Show'}
-          </span>
-        </button>
-        {sectionOpen('challenge') ? (
-          <>
+          Weekly challenge
+        </h3>
             <p className="calc-hint">
               One shared activity goal highlighted on Overview.
             </p>
@@ -1291,34 +1251,22 @@ function GroupSettingsPanel({
                 </button>
               </div>
             </div>
-          </>
-        ) : null}
       </section>
+      ) : null}
 
-      {/* Ownership */}
+      {openSection === 'ownership' ? (
       <section
         id="groups-settings-ownership"
         className="groups-settings-block"
         aria-labelledby="groups-transfer-heading"
+        role="tabpanel"
       >
-        <button
-          type="button"
-          className="groups-settings-fold"
-          aria-expanded={sectionOpen('ownership')}
-          onClick={() => toggleSection('ownership')}
+        <h3
+          id="groups-transfer-heading"
+          className="groups-settings-block-title"
         >
-          <h3
-            id="groups-transfer-heading"
-            className="groups-settings-block-title"
-          >
-            Ownership
-          </h3>
-          <span className="groups-settings-fold-hint">
-            {sectionOpen('ownership') ? 'Hide' : 'Show'}
-          </span>
-        </button>
-        {sectionOpen('ownership') ? (
-          <>
+          Ownership
+        </h3>
             <p className="calc-hint">
               Pass admin to another member. You stay in the group as a member.
             </p>
@@ -1354,30 +1302,19 @@ function GroupSettingsPanel({
                 Invite another member before transferring.
               </p>
             ) : null}
-          </>
-        ) : null}
       </section>
+      ) : null}
 
+      {openSection === 'leave' ? (
       <section
         id="groups-settings-leave"
         className="groups-settings-block groups-leave-zone"
         aria-labelledby="groups-leave-heading"
+        role="tabpanel"
       >
-        <button
-          type="button"
-          className="groups-settings-fold"
-          aria-expanded={sectionOpen('leave')}
-          onClick={() => toggleSection('leave')}
-        >
-          <h3 id="groups-leave-heading" className="groups-settings-block-title">
-            Delete group
-          </h3>
-          <span className="groups-settings-fold-hint">
-            {sectionOpen('leave') ? 'Hide' : 'Show'}
-          </span>
-        </button>
-        {sectionOpen('leave') ? (
-          <>
+        <h3 id="groups-leave-heading" className="groups-settings-block-title">
+          Delete group
+        </h3>
             <p className="calc-hint">
               Admins cannot leave without deleting the group. This removes the
               group and its activity, boards, and invites for every member.
@@ -1390,9 +1327,20 @@ function GroupSettingsPanel({
             >
               Delete group
             </button>
-          </>
-        ) : null}
       </section>
+      ) : null}
+
+      <ConfirmDialog
+        open={pendingTransfer}
+        eyebrow="Groups"
+        title="Transfer admin?"
+        body={`Transfer admin to ${memberLabel(transferTarget)}? You will become a regular member.`}
+        confirmLabel="Transfer admin"
+        danger
+        busy={saving}
+        onCancel={() => setPendingTransfer(false)}
+        onConfirm={confirmTransferAdmin}
+      />
     </section>
   )
 }

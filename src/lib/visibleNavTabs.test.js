@@ -11,6 +11,7 @@ describe('getVisibleNavTabs', () => {
     assert.deepEqual(ids, [
       'home',
       'calculators',
+      'train',
       'leaderboard',
       'about',
       'login',
@@ -25,6 +26,7 @@ describe('getVisibleNavTabs', () => {
     assert.deepEqual(ids, [
       'dashboard',
       'calculators',
+      'train',
       'habits',
       'leaderboard',
       'groups',

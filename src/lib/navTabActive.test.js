@@ -22,6 +22,12 @@ describe('isNavTabActive', () => {
     assert.equal(isNavTabActive('calculators', 'leaderboard'), false)
   })
 
+  it('treats Train topic pages as Train-active', () => {
+    assert.equal(isNavTabActive('train', 'train'), true)
+    assert.equal(isNavTabActive('train', 'train-squat'), true)
+    assert.equal(isNavTabActive('train', 'strength'), false)
+  })
+
   it('treats habit leaderboard as Leaderboard-active', () => {
     assert.equal(isNavTabActive('leaderboard', 'leaderboard'), true)
     assert.equal(isNavTabActive('leaderboard', 'leaderboard-habits'), true)

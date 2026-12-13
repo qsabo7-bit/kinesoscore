@@ -196,6 +196,17 @@ function HomePage({ onOpenTab, onRequestAuth }) {
                 boards with invite-only members.
               </span>
             </button>
+            <button
+              type="button"
+              className="home-member-link"
+              onClick={() => onOpenTab('train')}
+            >
+              <span className="home-member-label">Train</span>
+              <span className="home-member-copy">
+                Plans for lifts, running, assessments, and tests — then
+                retest on the same calculators.
+              </span>
+            </button>
           </section>
         </>
       ) : null}
@@ -228,6 +239,13 @@ function HomePage({ onOpenTab, onRequestAuth }) {
               onClick={() => onOpenTab?.('habits')}
             >
               Or try Habits first
+            </button>
+            <button
+              type="button"
+              className="home-guest-alt"
+              onClick={() => onOpenTab?.('train')}
+            >
+              Or open Train
             </button>
           </div>
         </section>

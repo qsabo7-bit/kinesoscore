@@ -66,6 +66,7 @@ function LeaderboardPage({
     rows: [],
     error: '',
   })
+  const [reloadNonce, setReloadNonce] = useState(0)
 
   const category = useMemo(
     () =>
@@ -81,8 +82,8 @@ function LeaderboardPage({
     : category.boardKeys[0]
 
   const requestKey = isHabitsCategory
-    ? `${effectiveBoardKey}|all_time`
-    : `${effectiveBoardKey}|${period}`
+    ? `${effectiveBoardKey}|all_time|${reloadNonce}`
+    : `${effectiveBoardKey}|${period}|${reloadNonce}`
 
   useEffect(() => {
     if (initialCategoryId === 'habits') {
@@ -197,15 +198,18 @@ function LeaderboardPage({
     effectiveBoardKey,
     period,
     requestKey,
+    reloadNonce,
   ])
 
   const loadingBoard = canViewLive && live.key !== requestKey
   const liveRows = live.key === requestKey ? live.rows : []
   const error = live.key === requestKey ? live.error : ''
-  const { rows, isSample } = resolveLeaderboardRows(
-    isHabitsCategory ? 'habits:xp' : effectiveBoardKey,
-    liveRows,
-  )
+  const { rows, isSample } = error
+    ? { rows: [], isSample: false }
+    : resolveLeaderboardRows(
+        isHabitsCategory ? 'habits:xp' : effectiveBoardKey,
+        liveRows,
+      )
 
   const selectCategory = (item) => {
     setCategoryId(item.id)
@@ -214,6 +218,7 @@ function LeaderboardPage({
       setPeriod('all_time')
       onOpenTab?.('leaderboard-habits')
     } else if (categoryId === 'habits') {
+      setPeriod('this_week')
       onOpenTab?.('leaderboard')
     }
   }
@@ -448,7 +453,18 @@ function LeaderboardPage({
             </p>
           ) : null}
           {error ? (
-            <p className="feedback feedback-error">{error}</p>
+            <div className="leaderboard-error-block">
+              <p className="feedback feedback-error">{error}</p>
+              <div className="confirm-actions">
+                <button
+                  type="button"
+                  className="btn btn-ghost"
+                  onClick={() => setReloadNonce((n) => n + 1)}
+                >
+                  Retry
+                </button>
+              </div>
+            </div>
           ) : null}
           {!loadingBoard && !error && isSample ? (
             <p className="leaderboard-sample-note" role="status">

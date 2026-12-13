@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { localDateKey } from '../lib/habitDates'
+import ConfirmDialog from '../components/ConfirmDialog'
 import {
   deleteGroupActivityLog,
   fetchGroupActivityLogsRecent,
@@ -47,6 +48,7 @@ function GroupActivityPanel({
   const [busyId, setBusyId] = useState(null)
   const [filterTypeId, setFilterTypeId] = useState('all')
   const [editing, setEditing] = useState(null) // { id, amount, activityDate }
+  const [pendingDeleteId, setPendingDeleteId] = useState(null)
 
   const enabledTypes = useMemo(
     () => types.filter((t) => t.is_enabled),
@@ -144,9 +146,15 @@ function GroupActivityPanel({
     return () => window.clearInterval(id)
   }, [groupId, refresh])
 
-  const handleDelete = async (logId) => {
+  const handleDelete = (logId) => {
     if (!logId || busyId) return
-    if (!window.confirm('Delete this activity log?')) return
+    setPendingDeleteId(logId)
+  }
+
+  const confirmDelete = async () => {
+    const logId = pendingDeleteId
+    if (!logId || busyId) return
+    setPendingDeleteId(null)
     setBusyId(logId)
     setError('')
     setNotice('')
@@ -390,6 +398,18 @@ function GroupActivityPanel({
           </section>
         </>
       )}
+
+      <ConfirmDialog
+        open={Boolean(pendingDeleteId)}
+        eyebrow="Groups"
+        title="Delete this activity log?"
+        body="This removes the log from the group feed and weekly totals."
+        confirmLabel="Delete log"
+        danger
+        busy={Boolean(busyId)}
+        onCancel={() => setPendingDeleteId(null)}
+        onConfirm={confirmDelete}
+      />
     </section>
   )
 }

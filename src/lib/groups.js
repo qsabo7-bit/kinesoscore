@@ -303,12 +303,21 @@ export async function fetchGroupActivityLogsForWeek(
  * @param {string} groupId
  * @param {number} [limit]
  */
-export async function fetchGroupActivityLogsRecent(groupId, limit = 12) {
+export async function fetchGroupActivityLogsRecent(
+  groupId,
+  limit = 12,
+  options = {},
+) {
   requireConfigured()
-  const { data, error } = await supabase
+  const since = String(options.since || '')
+  let query = supabase
     .from('group_activity_logs')
     .select('id, group_id, user_id, activity_type_id, amount, activity_date, created_at')
     .eq('group_id', groupId)
+  if (since) {
+    query = query.gt('created_at', since)
+  }
+  const { data, error } = await query
     .order('created_at', { ascending: false })
     .limit(limit)
   if (error) throw error

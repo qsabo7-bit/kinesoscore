@@ -1,2 +1,6 @@
-# SPA fallback for deep-linked SEO paths (Netlify / similar hosts)
-/*    /index.html   200
+# Known app routes are emitted as static SEO shells at build time.
+# Group detail URLs are dynamic — map them onto the Groups shell.
+/groups/*    /groups/index.html   200
+
+# Unknown URLs must not 200 the homepage (soft 404).
+/*           /404.html            404
