@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { useSyncedDefault } from '../auth/UserDefaultsContext'
 import CalculatorTracking from '../components/CalculatorTracking'
 import SeoIntro from '../components/SeoIntro'
+import TrainNudge from '../components/TrainNudge'
 import UnitToggle from '../components/UnitToggle'
 import { BMR_LOCKED_PREVIEW } from '../components/tracking'
 import { BMR_SEO } from '../data/seoCopy'
@@ -88,6 +89,7 @@ function BmrPage({ onRequestAuth, onOpenTab }) {
           practice. Optionally add activity level for daily calorie needs
           (TDEE).
         </p>
+        <TrainNudge calculatorId="bmr" onOpenTab={onOpenTab} compact />
       </header>
 
       <form className="calc-form" onSubmit={(event) => event.preventDefault()}>

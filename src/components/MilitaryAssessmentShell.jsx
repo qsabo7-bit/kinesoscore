@@ -5,6 +5,7 @@ import { MILITARY_SEO, MILITARY_SEO_DISCLAIMER } from '../data/seoCopy'
 import CalculatorTracking from './CalculatorTracking'
 import ResultShareActions from './ResultShareActions'
 import SeoIntro from './SeoIntro'
+import TrainNudge from './TrainNudge'
 
 const MILITARY_ESTIMATE_DISCLAIMER =
   'KinesoScore provides an estimate based on published military fitness standards. It is not an official service scorecard.'
@@ -89,6 +90,7 @@ function MilitaryAssessmentShell({
         <p className="page-eyebrow">{assessment.eyebrow}</p>
         <h1>{assessment.name}</h1>
         <p className="page-lead">{assessment.lead}</p>
+        <TrainNudge calculatorId={assessment.id} onOpenTab={onOpenTab} />
       </header>
 
       {!scoringReady ? (

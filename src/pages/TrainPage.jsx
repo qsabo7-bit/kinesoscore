@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { useAuth } from '../auth/AuthContext'
 import { sources } from '../data/sources'
 import {
@@ -7,33 +7,37 @@ import {
   TRAIN_TOPICS,
   getTrainTopicBySlug,
   getTrainTopicByTab,
+  photoForTrainPillar,
+  photoForTrainTopic,
 } from '../data/trainCatalog'
 import { pathForTab } from '../data/seo'
+import { handleNavLinkClick } from '../lib/navLinkClick'
 import { getPinnedTrainPlan, setPinnedTrainPlan } from '../lib/trainPrefs'
-
-function handleTabClick(event, tab, onOpenTab) {
-  if (
-    !onOpenTab ||
-    event.metaKey ||
-    event.ctrlKey ||
-    event.shiftKey ||
-    event.altKey
-  ) {
-    return
-  }
-  event.preventDefault()
-  onOpenTab(tab)
-}
 
 function TrainLink({ tab, onOpenTab, children, className = 'seo-intro-link' }) {
   return (
     <a
       className={className}
       href={pathForTab(tab)}
-      onClick={(event) => handleTabClick(event, tab, onOpenTab)}
+      onClick={(event) => handleNavLinkClick(event, tab, onOpenTab)}
     >
       {children}
     </a>
+  )
+}
+
+function TrainPhoto({ src, label, className = '' }) {
+  const hasPhoto = Boolean(src)
+  return (
+    <div
+      className={`train-photo${hasPhoto ? ' has-image' : ' is-slot'}${className ? ` ${className}` : ''}`}
+      style={hasPhoto ? { '--train-photo': `url(${src})` } : undefined}
+      aria-hidden="true"
+    >
+      {!hasPhoto && label ? (
+        <span className="train-photo-slot">{label}</span>
+      ) : null}
+    </div>
   )
 }
 
@@ -43,14 +47,14 @@ function SourceList({ sourceIds, onOpenTab }) {
     .filter(Boolean)
   if (!rows.length) return null
   return (
-    <section className="about-section" aria-labelledby="train-sources-heading">
+    <section className="train-sources" aria-labelledby="train-sources-heading">
       <h2 id="train-sources-heading" className="result-section-title">
         Sources
       </h2>
       <p className="calc-hint">
-        Same citations as{' '}
+        Papers and guidelines used on this page.{' '}
         <TrainLink tab="sources-methodology" onOpenTab={onOpenTab}>
-          Sources &amp; Methodology
+          All citations on Sources &amp; Methodology
         </TrainLink>
         .
       </p>
@@ -60,7 +64,6 @@ function SourceList({ sourceIds, onOpenTab }) {
             <a href={row.url} target="_blank" rel="noreferrer">
               {row.title}
             </a>
-            <span className="train-source-cat"> — {row.category}</span>
           </li>
         ))}
       </ul>
@@ -68,11 +71,16 @@ function SourceList({ sourceIds, onOpenTab }) {
   )
 }
 
-function PlanCard({ plan, pinned, onPin, isAuthenticated, onOpenTab }) {
+function isMilestoneDay(day) {
+  return /week|after|retest/i.test(String(day || ''))
+}
+
+function PlanCard({ plan, pinned, onPin, isAuthenticated }) {
   return (
     <article className="train-plan">
       <header className="train-plan-head">
         <div>
+          <p className="train-plan-kicker">Plan</p>
           <h3 className="train-plan-title">{plan.name}</h3>
           <p className="train-plan-meta">
             {plan.days}
@@ -83,29 +91,31 @@ function PlanCard({ plan, pinned, onPin, isAuthenticated, onOpenTab }) {
           <button
             type="button"
             className={`btn btn-ghost train-pin-btn${pinned ? ' is-on' : ''}`}
+            aria-pressed={pinned}
             onClick={() => onPin(plan.name)}
           >
-            {pinned ? 'Pinned on this device' : 'Pin this plan'}
+            {pinned ? 'Pinned' : 'Pin'}
           </button>
-        ) : (
-          <TrainLink tab="signup" onOpenTab={onOpenTab} className="calc-hint">
-            Sign in to pin a plan
-          </TrainLink>
-        )}
+        ) : null}
       </header>
       <ol className="train-week">
         {(plan.week || []).map((block) => (
-          <li key={`${block.day}-${block.title}`} className="train-session">
+          <li
+            key={`${block.day}-${block.title}`}
+            className={`train-session${isMilestoneDay(block.day) ? ' is-milestone' : ''}`}
+          >
             <p className="train-session-day">{block.day}</p>
             <p className="train-session-title">{block.title}</p>
             {(block.items || []).length ? (
               <ul className="train-session-items">
                 {block.items.map((row) => (
                   <li key={`${row.name}-${row.work}`}>
-                    <span className="train-item-name">{row.name}</span>
-                    {row.work ? (
-                      <span className="train-item-work">{row.work}</span>
-                    ) : null}
+                    <span className="train-item-row">
+                      <span className="train-item-name">{row.name}</span>
+                      {row.work ? (
+                        <span className="train-item-work">{row.work}</span>
+                      ) : null}
+                    </span>
                     {row.rest ? (
                       <span className="train-item-rest">Rest {row.rest}</span>
                     ) : null}
@@ -123,77 +133,109 @@ function PlanCard({ plan, pinned, onPin, isAuthenticated, onOpenTab }) {
   )
 }
 
+function PathCard({ pillar, onOpenTab, compact = false }) {
+  const photo = photoForTrainPillar(pillar.id)
+  const entry =
+    TRAIN_TOPICS.find((topic) => topic.id === pillar.entryId) ||
+    TRAIN_TOPICS.find((topic) => topic.id === pillar.topicIds[0])
+  if (!entry) return null
+  return (
+    <TrainLink tab={entry.tab} onOpenTab={onOpenTab} className="train-path">
+      <span
+        className={`train-path-card${compact ? ' is-compact' : ''}`}
+        data-path={pillar.id}
+      >
+        <TrainPhoto src={photo} className="train-path-photo" />
+        <span className="train-path-copy">
+          <span className="train-path-title">{pillar.title}</span>
+          <span className="train-path-hook">{pillar.hook}</span>
+          <span className="train-path-meta">{pillar.cadence}</span>
+        </span>
+      </span>
+    </TrainLink>
+  )
+}
+
 function TrainHub({ onOpenTab, pinned }) {
   const pinnedTopic = pinned
     ? TRAIN_TOPICS.find((t) => t.id === pinned.topicId)
     : null
+  const featured = TRAIN_PILLARS.filter((pillar) => pillar.featured)
+  const more = TRAIN_PILLARS.filter((pillar) => !pillar.featured)
+
   return (
-    <main className="page train-page">
-      <header className="page-header">
-        <p className="page-eyebrow">Practice</p>
-        <h1>Train</h1>
+    <main className="page train-page train-choose-page">
+      <header className="train-choose-head">
+        <p className="page-eyebrow">Train</p>
+        <h1>Choose your path</h1>
         <p className="page-lead">
-          Short templates for the tests this site already scores. Pick a goal,
-          follow a Foundation block, then retest on the same calculator.
+          Pick a path. Follow the week. Retest on the same calculator.
         </p>
-        <p className="calc-hint">{TRAIN_DISCLAIMER}</p>
       </header>
 
       {pinnedTopic ? (
         <p className="train-pinned-banner" role="status">
           Pinned: {pinned.planName} —{' '}
           <TrainLink tab={pinnedTopic.tab} onOpenTab={onOpenTab}>
-            {pinnedTopic.title}
+            Open {pinnedTopic.title}
           </TrainLink>
         </p>
       ) : null}
 
-      <div className="train-pillar-grid">
-        {TRAIN_PILLARS.map((pillar) => (
-          <section
-            key={pillar.id}
-            className="train-pillar"
-            aria-labelledby={`train-pillar-${pillar.id}`}
-          >
-            <h2
-              id={`train-pillar-${pillar.id}`}
-              className="groups-section-title"
-            >
-              {pillar.title}
-            </h2>
-            <p className="calc-hint">{pillar.blurb}</p>
-            <ul className="train-topic-links">
-              {pillar.topicIds.map((id) => {
-                const topic = TRAIN_TOPICS.find((row) => row.id === id)
-                if (!topic) return null
-                return (
-                  <li key={id}>
-                    <TrainLink
-                      tab={topic.tab}
-                      onOpenTab={onOpenTab}
-                      className="train-topic-link"
-                    >
-                      {topic.title}
-                    </TrainLink>
-                  </li>
-                )
-              })}
-            </ul>
-          </section>
+      <div className="train-path-grid" aria-label="Training paths">
+        {featured.map((pillar) => (
+          <PathCard key={pillar.id} pillar={pillar} onOpenTab={onOpenTab} />
         ))}
       </div>
 
-      <p className="calc-hint">
-        Formulas and datasets:{' '}
+      {more.length ? (
+        <section className="train-more" aria-labelledby="train-more-heading">
+          <h2 id="train-more-heading" className="train-more-heading">
+            Military &amp; fuel
+          </h2>
+          <div className="train-path-grid train-path-grid-more">
+            {more.map((pillar) => (
+              <PathCard
+                key={pillar.id}
+                pillar={pillar}
+                onOpenTab={onOpenTab}
+                compact
+              />
+            ))}
+          </div>
+        </section>
+      ) : null}
+
+      <p className="calc-hint train-foot">{TRAIN_DISCLAIMER}</p>
+      <p className="calc-hint train-foot">
+        <TrainLink tab="scoring" onOpenTab={onOpenTab}>
+          Get your score
+        </TrainLink>
+        {' · '}
         <TrainLink tab="sources-methodology" onOpenTab={onOpenTab}>
           Sources &amp; Methodology
         </TrainLink>
-        {' · '}
-        <TrainLink tab="calculators" onOpenTab={onOpenTab}>
-          Calculators
-        </TrainLink>
       </p>
     </main>
+  )
+}
+
+function RelatedChips({ topic, onOpenTab }) {
+  const rows = (topic.related || []).filter((row) => row.tab !== topic.tab)
+  if (!rows.length) return null
+  return (
+    <nav className="train-related" aria-label="Related plans">
+      {rows.map((row) => (
+        <TrainLink
+          key={row.tab}
+          tab={row.tab}
+          onOpenTab={onOpenTab}
+          className="train-related-chip"
+        >
+          {row.label}
+        </TrainLink>
+      ))}
+    </nav>
   )
 }
 
@@ -201,8 +243,8 @@ function TrainTopic({ topic, onOpenTab }) {
   const { isAuthenticated } = useAuth()
   const [pin, setPin] = useState(() => getPinnedTrainPlan())
   const sourceIds = topic.sourceIds
-  const pinnedHere =
-    pin?.topicId === topic.id ? pin.planName : ''
+  const pinnedHere = pin?.topicId === topic.id ? pin.planName : ''
+  const photo = photoForTrainTopic(topic.id)
 
   const onPin = (planName) => {
     if (pinnedHere === planName) {
@@ -215,56 +257,81 @@ function TrainTopic({ topic, onOpenTab }) {
   }
 
   return (
-    <main className="page train-page">
-      <header className="page-header">
-        <p className="page-eyebrow">Train</p>
-        <p>
-          <TrainLink tab="train" onOpenTab={onOpenTab} className="btn btn-ghost groups-back">
-            ← All Train
+    <main className="page train-page train-topic-page">
+      <header className={`train-topic-hero${photo ? ' has-photo' : ''}`}>
+        {photo ? (
+          <TrainPhoto
+            src={photo}
+            label={topic.title}
+            className="train-topic-photo"
+          />
+        ) : null}
+        <div className="train-topic-hero-copy">
+          <TrainLink
+            tab="train"
+            onOpenTab={onOpenTab}
+            className="btn btn-ghost groups-back train-back"
+          >
+            All paths
           </TrainLink>
-        </p>
-        <h1>{topic.title}</h1>
-        <p className="page-lead">{topic.lead}</p>
-        <div className="confirm-actions">
-          {topic.calculatorTab ? (
-            <TrainLink
-              tab={topic.calculatorTab}
-              onOpenTab={onOpenTab}
-              className="btn btn-primary"
-            >
-              {topic.calculatorLabel || 'Open calculator'}
-            </TrainLink>
-          ) : null}
-          {topic.guideTab ? (
-            <TrainLink
-              tab={topic.guideTab}
-              onOpenTab={onOpenTab}
-              className="btn btn-ghost"
-            >
-              {topic.guideLabel || 'Guide'}
-            </TrainLink>
-          ) : null}
-          {isAuthenticated ? (
-            <TrainLink
-              tab="habits"
-              onOpenTab={onOpenTab}
-              className="btn btn-ghost"
-            >
-              Log in Habits
-            </TrainLink>
-          ) : null}
+          <p className="page-eyebrow">Train</p>
+          <h1>{topic.title}</h1>
+          <p className="page-lead">{topic.lead}</p>
+          <p className="train-hero-tools">
+            {topic.calculatorTab ? (
+              <TrainLink
+                tab={topic.calculatorTab}
+                onOpenTab={onOpenTab}
+                className="train-nudge-link"
+              >
+                {topic.calculatorLabel || 'Open calculator'}
+              </TrainLink>
+            ) : null}
+            {topic.calculatorTab && topic.guideTab ? (
+              <span className="train-hero-tools-sep" aria-hidden="true">
+                ·
+              </span>
+            ) : null}
+            {topic.guideTab ? (
+              <TrainLink
+                tab={topic.guideTab}
+                onOpenTab={onOpenTab}
+                className="train-nudge-link"
+              >
+                {topic.guideLabel || 'Guide'}
+              </TrainLink>
+            ) : null}
+          </p>
+          <RelatedChips topic={topic} onOpenTab={onOpenTab} />
         </div>
-        <p className="calc-hint">{TRAIN_DISCLAIMER}</p>
       </header>
 
-      {(topic.teaching || []).length ? (
-        <section className="about-section" aria-labelledby="train-teach-heading">
-          <h2 id="train-teach-heading" className="result-section-title">
-            What to know
+      {topic.warmup || topic.progress ? (
+        <section className="train-how" aria-labelledby="train-how-heading">
+          <h2 id="train-how-heading" className="result-section-title">
+            How to run this
           </h2>
-          {topic.teaching.map((p) => (
-            <p key={p}>{p}</p>
-          ))}
+          {topic.block ? (
+            <p className="train-how-block">{topic.block}</p>
+          ) : null}
+          {topic.warmup ? (
+            <p>
+              <strong>Warm-up.</strong> {topic.warmup}
+            </p>
+          ) : null}
+          {topic.progress ? (
+            <p>
+              <strong>Progress.</strong> {topic.progress}
+            </p>
+          ) : null}
+          {!isAuthenticated ? (
+            <p className="train-how-pin">
+              <TrainLink tab="signup" onOpenTab={onOpenTab}>
+                Sign in
+              </TrainLink>{' '}
+              to pin a plan to Train.
+            </p>
+          ) : null}
         </section>
       ) : null}
 
@@ -275,27 +342,39 @@ function TrainTopic({ topic, onOpenTab }) {
           pinned={pinnedHere === plan.name}
           onPin={onPin}
           isAuthenticated={isAuthenticated}
-          onOpenTab={onOpenTab}
         />
       ))}
 
-      {topic.retest ? (
-        <section className="about-section" aria-labelledby="train-retest-heading">
-          <h2 id="train-retest-heading" className="result-section-title">
-            Retest
+      {(topic.teaching || []).length ? (
+        <section className="train-teach" aria-labelledby="train-teach-heading">
+          <h2 id="train-teach-heading" className="result-section-title">
+            What to know
           </h2>
-          <p>{topic.retest}</p>
+          <ol className="train-insights">
+            {topic.teaching.map((p, index) => (
+              <li key={p} className="train-insight">
+                <span className="train-insight-n">{index + 1}</span>
+                <p>{p}</p>
+              </li>
+            ))}
+          </ol>
         </section>
       ) : null}
 
-      {(topic.related || []).length ? (
-        <nav className="train-related" aria-label="Related">
-          {topic.related.map((row) => (
-            <TrainLink key={row.tab} tab={row.tab} onOpenTab={onOpenTab}>
-              {row.label}
+      {topic.retest ? (
+        <section className="train-retest" aria-labelledby="train-retest-heading">
+          <h2 id="train-retest-heading">Retest</h2>
+          <p>{topic.retest}</p>
+          {topic.calculatorTab ? (
+            <TrainLink
+              tab={topic.calculatorTab}
+              onOpenTab={onOpenTab}
+              className="btn btn-primary"
+            >
+              {topic.calculatorLabel || 'Open calculator'}
             </TrainLink>
-          ))}
-        </nav>
+          ) : null}
+        </section>
       ) : null}
 
       <SourceList sourceIds={sourceIds} onOpenTab={onOpenTab} />
@@ -304,7 +383,7 @@ function TrainTopic({ topic, onOpenTab }) {
 }
 
 function TrainPage({ onOpenTab, activeTab }) {
-  const pinned = useMemo(() => getPinnedTrainPlan(), [])
+  const pinned = getPinnedTrainPlan()
   const topic =
     getTrainTopicByTab(activeTab) ||
     (typeof window !== 'undefined'

@@ -6,6 +6,7 @@ import {
 } from '../auth/UserDefaultsContext'
 import CalculatorTracking from '../components/CalculatorTracking'
 import SeoIntro from '../components/SeoIntro'
+import TrainNudge from '../components/TrainNudge'
 import { pathForTab } from '../data/seo'
 import { BRAND, BRAND_CASING_CLASS } from '../data/brand'
 import { FITNESS_AGE_SEO } from '../data/seoCopy'
@@ -128,6 +129,7 @@ function FitnessAgePage({ onRequestAuth, onOpenTab }) {
           apply only small capped modifiers. Lower fitness age is better. Adults{' '}
           {MIN_FITNESS_AGE}+.
         </p>
+        <TrainNudge calculatorId="fitness-age" onOpenTab={onOpenTab} />
       </header>
 
       <SeoIntro

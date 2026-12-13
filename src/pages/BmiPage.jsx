@@ -2,6 +2,7 @@ import { useMemo } from 'react'
 import { useSyncedDefault } from '../auth/UserDefaultsContext'
 import CalculatorTracking from '../components/CalculatorTracking'
 import SeoIntro from '../components/SeoIntro'
+import TrainNudge from '../components/TrainNudge'
 import UnitToggle from '../components/UnitToggle'
 import { BMI_SEO } from '../data/seoCopy'
 import {
@@ -76,6 +77,7 @@ function BmiPage({ onRequestAuth, onOpenTab }) {
           Calculate body mass index from height and weight. Switch freely between
           pounds/kilograms and inches/centimeters — values convert automatically.
         </p>
+        <TrainNudge calculatorId="bmi" onOpenTab={onOpenTab} compact />
       </header>
 
       <SeoIntro

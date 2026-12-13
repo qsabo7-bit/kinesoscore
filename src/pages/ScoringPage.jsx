@@ -14,6 +14,7 @@ import FpcScoreRing from '../components/FpcScoreRing'
 import GuestBadgeShareModal from '../components/GuestBadgeShareModal'
 import GuestSaveScorePrompt from '../components/GuestSaveScorePrompt'
 import SeoIntro from '../components/SeoIntro'
+import TrainNudge from '../components/TrainNudge'
 import SoftReveal from '../components/SoftReveal'
 import ResultShareActions from '../components/ResultShareActions'
 import ShareClimaxBar from '../components/ShareClimaxBar'
@@ -37,7 +38,6 @@ import {
 } from '../calculations'
 import { STRENGTH_LIFTS } from '../data/strengthNorms'
 import { BRAND, BRAND_CASING_CLASS } from '../data/brand'
-import { pathForTab } from '../data/seo'
 import { SCORING_SEO } from '../data/seoCopy'
 import { FPC_SCORE_LOCKED_PREVIEW } from '../components/tracking'
 import {
@@ -424,6 +424,7 @@ function ScoringPage({ onRequestAuth, onOpenTab }) {
         <p className="page-lead">
           One overall score from your strength and running percentiles.
         </p>
+        <TrainNudge calculatorId="scoring" onOpenTab={onOpenTab} compact />
       </header>
 
       <form
@@ -912,28 +913,7 @@ function ScoringPage({ onRequestAuth, onOpenTab }) {
       ) : null}
 
       {result.score ? (
-        <p className="train-from-score">
-          <a
-            className="tool-link"
-            href={pathForTab('train-score')}
-            onClick={(event) => {
-              if (
-                !onOpenTab ||
-                event.metaKey ||
-                event.ctrlKey ||
-                event.shiftKey ||
-                event.altKey
-              ) {
-                return
-              }
-              event.preventDefault()
-              onOpenTab('train-score')
-            }}
-          >
-            Train for this score
-          </a>
-          {' — strength and running templates, then retest here.'}
-        </p>
+        <TrainNudge calculatorId="scoring" onOpenTab={onOpenTab} />
       ) : null}
 
       {result.score && !authLoading && !isAuthenticated ? (

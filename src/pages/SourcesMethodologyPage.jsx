@@ -65,6 +65,21 @@ function SourcesMethodologyPage({ onOpenTab }) {
           not separate scientific tests and are not listed in the citations
           below.
         </p>
+        <p>
+          Train templates are educational programs, not coaching. They apply the
+          training-science citations below (ACSM position stands, endurance
+          intensity distribution, concurrent-training evidence, ISSN protein,
+          tactical employment standards) plus the same calculator formulas
+          already listed. Each Train page links those papers and{' '}
+          <a
+            className="seo-intro-link"
+            href={pathForTab('train')}
+            onClick={(event) => handleLink(event, 'train')}
+          >
+            Train
+          </a>
+          .
+        </p>
       </section>
 
       <section className="about-section" aria-labelledby="citations-heading">

@@ -93,14 +93,18 @@ function CalculatorsHubPage({ onOpenTab }) {
           assessments, and military assessments — with optional private
           progress tracking.
         </p>
-        <p>
+        <p className="train-nudge">
           <a
-            className="tool-link"
+            className="train-nudge-link"
             href={pathForTab('train')}
             onClick={handleTrainClick}
           >
             Train for these tests
           </a>
+          <span className="train-nudge-hint">
+            {' '}
+            — short templates, then retest here.
+          </span>
         </p>
       </header>
 

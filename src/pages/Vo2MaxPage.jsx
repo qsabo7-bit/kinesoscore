@@ -7,6 +7,7 @@ import CalculatorTracking from '../components/CalculatorTracking'
 import DemographicFields from '../components/DemographicFields'
 import PeerComparison from '../components/PeerComparison'
 import SeoIntro from '../components/SeoIntro'
+import TrainNudge from '../components/TrainNudge'
 import UnitToggle from '../components/UnitToggle'
 import { VO2_SEO } from '../data/seoCopy'
 import {
@@ -138,6 +139,7 @@ function Vo2MaxPage({ onRequestAuth, onOpenTab }) {
           Rockport 1-mile walk test. Add age and gender to compare with Cooper
           Institute / ACSM age–sex norms.
         </p>
+        <TrainNudge calculatorId="vo2max" onOpenTab={onOpenTab} />
       </header>
 
       <SeoIntro

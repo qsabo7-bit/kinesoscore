@@ -8,6 +8,7 @@ import { FITNESS_SEO, FITNESS_SEO_DISCLAIMER } from '../data/seoCopy'
 import CalculatorTracking from './CalculatorTracking'
 import ResultShareActions from './ResultShareActions'
 import SeoIntro from './SeoIntro'
+import TrainNudge from './TrainNudge'
 import UnitToggle from './UnitToggle'
 
 function emptyEventState(events) {
@@ -136,6 +137,7 @@ function FitnessAssessmentShell({
         <p className="page-eyebrow">{assessment.eyebrow}</p>
         <h1>{assessment.name}</h1>
         <p className="page-lead">{assessment.lead}</p>
+        <TrainNudge calculatorId={assessment.id} onOpenTab={onOpenTab} />
         {assessment.guideTab ? (
           <p>
             <a

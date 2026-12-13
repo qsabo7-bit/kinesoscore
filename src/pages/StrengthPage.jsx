@@ -6,6 +6,7 @@ import EpleyAccuracyNotice from '../components/EpleyAccuracyNotice'
 import PeerComparison from '../components/PeerComparison'
 import ResultShareActions from '../components/ResultShareActions'
 import SeoIntro from '../components/SeoIntro'
+import TrainNudge from '../components/TrainNudge'
 import { BRAND } from '../data/brand'
 import { isHighRepEpleyInput } from '../lib/epleyAccuracy'
 import SharedDataNotification, {
@@ -610,6 +611,7 @@ function StrengthPage({ onRequestAuth, onOpenTab }) {
             ? 'Calculate Bench, Squat, and Deadlift 1RMs with the Epley formula, or enter known 1RMs. SBD Total is the sum of all three.'
             : 'Choose your exercise, then estimate 1RM with the Epley formula. Add bodyweight for a relative-strength ratio, then optionally compare with recreational lifters in your age and gender group.'}
         </p>
+        <TrainNudge calculatorId="strength" onOpenTab={onOpenTab} />
       </header>
 
       <div

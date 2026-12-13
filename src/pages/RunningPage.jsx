@@ -9,6 +9,7 @@ import DemographicFields from '../components/DemographicFields'
 import PeerComparison from '../components/PeerComparison'
 import ResultShareActions from '../components/ResultShareActions'
 import SeoIntro from '../components/SeoIntro'
+import TrainNudge from '../components/TrainNudge'
 import { BRAND } from '../data/brand'
 import { RUNNING_SEO } from '../data/seoCopy'
 import {
@@ -113,6 +114,7 @@ function RunningPage({ onRequestAuth, onOpenTab }) {
           compare your equivalent 5K against RunRepeat’s multi-million race
           dataset.
         </p>
+        <TrainNudge calculatorId="running" onOpenTab={onOpenTab} />
       </header>
 
       <SeoIntro

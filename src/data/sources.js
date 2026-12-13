@@ -125,4 +125,85 @@ export const sources = [
     url: TDEE_ACTIVITY_SOURCE.url,
     linkLabel: 'Dietary Guidelines energy needs context (NCBI Bookshelf)',
   },
+  {
+    id: 'acsm-resistance',
+    category: 'Training science',
+    title: 'ACSM resistance-training progression (2009)',
+    detail:
+      'Train templates for squat, bench, deadlift, and calisthenics follow ACSM progression models: multi-joint lifts, 2–3 min rest for strength work, load increases when reps stay clean, and stopping short of form failure. Novice work often uses ~3 sets of ~5–8; muscle-endurance tests use more frequent submaximal sets.',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/19204579/',
+    linkLabel: 'Kraemer & Ratamess / ACSM Position Stand (PubMed)',
+  },
+  {
+    id: 'acsm-quantity',
+    category: 'Training science',
+    title: 'ACSM quantity and quality of exercise (2011)',
+    detail:
+      'Cardio templates use ACSM’s position on frequency, intensity, and time: most minutes easy-to-moderate, plus a little vigorous work. Field tests (Cooper, Rockport, timed WODs, military runs) are retests, not weekly workouts.',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/21694556/',
+    linkLabel: 'Garber et al., 2011 ACSM Position Stand (PubMed)',
+  },
+  {
+    id: 'seiler-polarized',
+    category: 'Training science',
+    title: 'Training-intensity distribution (Seiler, 2010)',
+    detail:
+      'Running and VO₂ plans keep most time conversational (~80% easy) with a small share of harder work. That intensity split is the pattern Seiler describes as common best practice in endurance sport — not a license to race every session.',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/20839496/',
+    linkLabel: 'Seiler, 2010, Int J Sports Physiol Perform (PubMed)',
+  },
+  {
+    id: 'concurrent-training',
+    category: 'Training science',
+    title: 'Concurrent strength and endurance training (Wilson et al., 2012)',
+    detail:
+      `${BRAND.scoreName} plans include both lifting and running because the composite needs both. Meta-analysis shows endurance work can blunt strength/hypertrophy gains, especially with high running volume. Templates keep hard intervals off deadlift days and keep same-day runs easy.`,
+    url: 'https://pubmed.ncbi.nlm.nih.gov/22002517/',
+    linkLabel: 'Wilson et al., 2012 concurrent-training meta-analysis (PubMed)',
+  },
+  {
+    id: 'rpe-rir',
+    category: 'Training science',
+    title: 'Reps in reserve / resistance-exercise RPE (Zourdos et al., 2016)',
+    detail:
+      '“Leave ~2 reps in reserve” is a simple RPE/RIR cue: stop while the set is hard but technique still holds. That matches research on rating proximity to failure instead of grinding every set.',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/26605809/',
+    linkLabel: 'Zourdos et al., 2016 (PubMed)',
+  },
+  {
+    id: 'tanaka-seals',
+    category: 'Training science',
+    title: 'Endurance performance and aging (Tanaka & Seals, 2008)',
+    detail:
+      'Easy aerobic volume and recovery bias for older runners follow the well-described decline in VO₂ max and endurance performance with age. Age-group race tables on the Running calculator are a separate dataset; this paper is the physiology context.',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/18184724/',
+    linkLabel: 'Tanaka & Seals, 2008 (PubMed)',
+  },
+  {
+    id: 'issn-protein',
+    category: 'Training science',
+    title: 'ISSN protein and training (Jäger et al., 2017)',
+    detail:
+      'Fuel notes treat protein as support for training, not a crash diet. The International Society of Sports Nutrition position stand summarizes that lifters often land near ~1.4–2.0 g/kg/day; Train does not prescribe a personal meal plan.',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/28642676/',
+    linkLabel: 'Jäger et al., 2017 ISSN protein position stand (PubMed)',
+  },
+  {
+    id: 'helgerud-vo2',
+    category: 'Training science',
+    title: 'Aerobic high-intensity intervals and VO₂ max (Helgerud et al., 2007)',
+    detail:
+      'After an easy base, VO₂ templates use one session of longer hard intervals (about 4 × 3–4 minutes with easy recoveries). Helgerud et al. showed that this kind of work raises VO₂ max more than easy jogging or short sprints alone. It is a training session, not a weekly Cooper test.',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/17414804/',
+    linkLabel: 'Helgerud et al., 2007 (PubMed)',
+  },
+  {
+    id: 'tactical-training',
+    category: 'Training science',
+    title: 'Physical employment standards for tactical populations (Nindl et al., 2015)',
+    detail:
+      'Military Train pages are unofficial event practice: train the tasks you will be scored on (specificity), keep most work repeatable, and do not treat KinesoScore templates as service doctrine. Nindl et al. review why job-related physical standards and training should match the actual tasks.',
+    url: 'https://pubmed.ncbi.nlm.nih.gov/25556324/',
+    linkLabel: 'Nindl et al., 2015 (PubMed)',
+  },
 ]
