@@ -937,7 +937,7 @@ function ScoringPage({ onRequestAuth, onOpenTab }) {
       ) : null}
 
       {result.score && !authLoading && !isAuthenticated ? (
-        <GuestSaveScorePrompt>
+        <GuestSaveScorePrompt
           score={result.score.FPCScore}
           placeLabel={guestWeekPlaceLabel}
           placeRank={guestWeekPlace?.rank ?? null}
